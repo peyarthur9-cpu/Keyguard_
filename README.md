@@ -90,7 +90,7 @@ Le jeu génère un **code secret masqué**. À vous de le retrouver en tapant vo
 - **À chaque essai raté** : le jeu indique combien de caractères sont **bien placés**, révèle
   progressivement le début du code et dévoile un **nouvel indice** (5 ou 6 indices : composition
   chiffres/symboles, première et dernière lettre, année éventuelle, majuscules, lettre du milieu,
-  puis le code en clair).
+  puis un dernier conseil de méthode). Le code complet n'est **jamais donné en clair** : il faut le trouver soi-même.
 - **Victoire** : `30 pts` + bonus de `20`, `12`, `6` ou `3 pts` selon le nombre d'essais
   (≤ 3, ≤ 6, ≤ 10, au-delà). Le bouton devient **NOUVEAU CODE →** pour rejouer.
 
