@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyGuard — Tutoriel · Comprendre la robustesse des mots de passe</title>
+<meta name="description" content="Tutoriel KeyGuard : découvrez l'interface, les trois modes de jeu, les formules B^L et log2(N), et les principes clés de sécurité illustrés par le simulateur d'audit de mots de passe.">
+<style>
+  :root{
+    --bg:#05070a;
+    --panel:#0a0f14;
+    --panel2:#0d141b;
+    --line:#16232e;
+    --line2:#1d3040;
+    --accent:#00ff9c;
+    --accent-dim:#00b872;
+    --cyan:#00d4ff;
+    --danger:#ff3b5c;
+    --warn:#ffb020;
+    --text:#c9d6e0;
+    --soft:#98adbd;
+    --muted:#667d8f;
+    --deep:#060a0e;
+    --mono:'Consolas','Courier New',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;
+    line-height:1.65;
+    overflow-x:hidden;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(0,255,156,.25);color:#eafff5}
+  #matrix{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.11;pointer-events:none}
+  .scanlines{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay;
+  }
+  .app{position:relative;z-index:2;max-width:1320px;margin:0 auto;padding:18px 24px 44px}
+  a{color:var(--accent);text-decoration:none}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+  .skip{
+    position:absolute;left:-9999px;top:12px;z-index:100;background:var(--accent);color:#04120c;
+    font-family:var(--mono);font-size:12px;padding:10px 14px;border-radius:6px;
+  }
+  .skip:focus{left:16px}
+  .mono{font-family:var(--mono)}
+  .cyan{color:var(--cyan)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:var(--mono);letter-spacing:1.6px;text-transform:uppercase;font-size:12.5px;font-weight:600;
+    padding:12px 22px;border-radius:8px;cursor:pointer;border:1px solid var(--accent-dim);
+    background:rgba(0,255,156,.08);color:var(--accent);transition:.15s;text-decoration:none;line-height:1.2;
+  }
+  .btn:hover{background:rgba(0,255,156,.2);box-shadow:0 0 18px rgba(0,255,156,.3);transform:translateY(-1px)}
+  .btn.ghost{border-color:var(--line);background:transparent;color:var(--muted);font-weight:500}
+  .btn.ghost:hover{color:var(--text);border-color:var(--muted);box-shadow:none}
+  .btn.solid{background:linear-gradient(180deg,#00ff9c,#00d884);border-color:var(--accent);color:#04120c;font-weight:700;box-shadow:0 0 26px rgba(0,255,156,.28)}
+  .btn.solid:hover{background:linear-gradient(180deg,#5cffbe,#00e891);box-shadow:0 0 34px rgba(0,255,156,.45)}
+  .btn.sm{padding:9px 14px;font-size:10.5px;letter-spacing:1.2px}
+  .btn.big{padding:15px 26px;font-size:13px}
+
+  /* ---------- HEADER ---------- */
+  .topbar{
+    position:sticky;top:10px;z-index:40;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    border:1px solid var(--line);border-radius:10px;padding:11px 18px;margin-bottom:6px;
+    background:linear-gradient(180deg,rgba(0,255,156,.05),rgba(0,0,0,0)),rgba(8,12,17,.93);
+    backdrop-filter:blur(12px);box-shadow:0 12px 34px rgba(0,0,0,.35);
+  }
+  .logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+  .logo .mark{
+    width:40px;height:40px;border:2px solid var(--accent);border-radius:8px;flex-shrink:0;
+    display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:var(--accent);
+    box-shadow:0 0 18px rgba(0,255,156,.35),inset 0 0 12px rgba(0,255,156,.15);font-size:17px;letter-spacing:1px;
+  }
+  .brand{
+    font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:3px;color:#eafff5;
+    line-height:1.1;display:block;text-shadow:0 0 14px rgba(0,255,156,.45);
+  }
+  .brand span{color:var(--accent)}
+  .logo .sub{display:block;font-size:9.5px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:3px}
+  .topnav{margin-left:auto;display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+  .topnav a{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);
+    padding:8px 10px;border-radius:6px;transition:.15s;text-decoration:none;white-space:nowrap;
+  }
+  .topnav a:hover{color:var(--accent);background:rgba(0,255,156,.06)}
+  .topnav a.current{color:var(--accent);background:rgba(0,255,156,.08)}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:38px;align-items:center;
+    padding:56px 6px 44px;
+  }
+  .tag{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:14px;
+  }
+  .hero h1{
+    font-family:var(--mono);font-size:clamp(46px,7vw,84px);line-height:1;font-weight:700;
+    letter-spacing:clamp(4px,1.15vw,10px);color:#eafff5;margin:0 0 16px;
+    text-shadow:0 0 34px rgba(0,255,156,.4);
+  }
+  .hero h1 span{color:var(--accent)}
+  .hero h1 .caret{display:inline-block;animation:blink 1s steps(1) infinite;letter-spacing:0;margin-left:2px}
+  @keyframes blink{50%{opacity:0}}
+  .hero-sub{font-size:clamp(17px,2vw,21px);color:#eafff5;line-height:1.45;margin-bottom:12px;max-width:640px;font-weight:600}
+  .hero-sub b{color:var(--accent);font-weight:600}
+  .hero-lead{font-size:14.6px;color:var(--soft);line-height:1.8;margin:0;max-width:650px}
+  .hero-lead .math{font-family:var(--mono);color:var(--cyan);font-size:.95em;white-space:nowrap}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .hero-meta span{
+    font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line);border-radius:5px;padding:6px 9px;background:rgba(6,10,14,.65);
+  }
+  .hero-meta b{color:var(--accent)}
+
+  /* terminal */
+  .term-card{
+    padding:0;overflow:hidden;background:var(--deep);border-color:var(--line2);align-self:stretch;
+    display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 50px rgba(0,255,156,.05);
+  }
+  .term-card::before{left:20px}
+  .term-head{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:#080d12}
+  .term-head .dot{width:8px;height:8px;border-radius:50%;display:block}
+  .term-head .dot.red{background:var(--danger)}
+  .term-head .dot.amber{background:var(--warn)}
+  .term-head .dot.green{background:var(--accent)}
+  .term-title{margin-left:8px;font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+  .term-body{padding:18px 18px 20px;font-family:var(--mono);font-size:12.3px;line-height:1.95;color:var(--soft);overflow-x:auto}
+  .term-body .tl{white-space:pre-wrap;word-break:break-word}
+  .term-body .t{color:#405a6c}
+  .term-body .ok{color:var(--accent)}
+  .term-body .bad{color:var(--danger)}
+  .term-body .cy{color:var(--cyan)}
+  .term-body .wa{color:var(--warn)}
+  .term-body .wh{color:#eafff5}
+  .term-foot{margin-top:auto;border-top:1px solid var(--line);padding:11px 18px;font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .term-foot b{color:var(--accent);font-weight:400}
+
+  /* ---------- SECTIONS ---------- */
+  .tut-section{margin-top:46px;padding-top:46px;border-top:1px solid rgba(22,35,46,.65);scroll-margin-top:88px}
+  .sec-head{max-width:840px;margin-bottom:26px}
+  .sec-tag{font-family:var(--mono);font-size:11px;letter-spacing:3.2px;color:var(--accent);text-transform:uppercase;margin-bottom:10px}
+  .sec-head h2{font-size:clamp(25px,3.3vw,38px);line-height:1.18;color:#eafff5;margin-bottom:12px;letter-spacing:-.3px}
+  .sec-head h2 span{color:var(--accent)}
+  .sec-head p{color:var(--soft);font-size:14.8px;line-height:1.8;max-width:780px}
+  .panel{
+    border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:16px 18px;position:relative;
+  }
+  .panel::before{
+    content:'';position:absolute;top:-1px;left:16px;width:44px;height:2px;background:var(--accent);
+    box-shadow:0 0 10px var(--accent);
+  }
+  .inner-panel h3{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);
+    margin-bottom:12px;display:flex;align-items:center;gap:8px;
+  }
+  .inner-panel h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+
+  /* steps 4 */
+  .steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .step-card{
+    position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(13,20,27,.95),rgba(10,15,20,.95));padding:18px 18px 16px;transition:.18s;
+  }
+  .step-card::before{content:'';position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,var(--accent),transparent 78%);opacity:.85}
+  .step-card:hover{transform:translateY(-3px);border-color:var(--accent-dim);box-shadow:0 16px 34px rgba(0,0,0,.45)}
+  .step-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .step-no{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--cyan)}
+  .step-ico{font-size:19px;line-height:1}
+  .step-card h3{font-family:var(--mono);font-size:13.5px;letter-spacing:1.4px;text-transform:uppercase;color:#eafff5;margin-bottom:8px}
+  .step-card p{font-size:13px;color:var(--soft);line-height:1.7}
+  .step-meta{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line);font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+  .note-panel{
+    margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;
+    background:var(--deep);padding:13px 16px;font-size:13.4px;color:var(--soft);line-height:1.72;
+  }
+  .note-panel b{color:var(--accent)}
+
+  /* shots */
+  .shot-wrap{margin:0;padding:12px;background:linear-gradient(180deg,rgba(13,20,27,.96),rgba(8,12,17,.96))}
+  .shot-frame{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#05070a}
+  .shot-frame img{display:block;width:100%;height:auto}
+  .shot-wrap figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.7px;color:var(--muted);padding:10px 4px 1px;line-height:1.6}
+
+  /* ---------- VISITE DE L'INTERFACE ---------- */
+  .ui-tour{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:20px;align-items:start}
+  .ui-tour .shot-wrap{padding:10px}
+  .pin{
+    position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;padding:0;border-radius:50%;
+    border:2px solid var(--accent);background:rgba(5,7,10,.94);color:var(--accent);cursor:pointer;
+    font-family:var(--mono);font-size:11px;font-weight:700;display:grid;place-items:center;z-index:2;
+    box-shadow:0 0 0 4px rgba(0,255,156,.12),0 0 18px rgba(0,255,156,.45);transition:.16s;
+  }
+  .pin:hover,.pin.active{
+    background:var(--accent);color:#04120c;transform:translate(-50%,-50%) scale(1.16);
+    box-shadow:0 0 0 5px rgba(0,255,156,.2),0 0 24px rgba(0,255,156,.7);
+  }
+  .ui-list{display:flex;flex-direction:column;gap:8px}
+  .ui-item{
+    appearance:none;width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;color:inherit;font:inherit;
+    background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:11px 13px;cursor:pointer;transition:.16s;
+  }
+  .ui-item:hover{border-color:var(--accent-dim)}
+  .ui-item.active{border-color:var(--accent);background:rgba(0,255,156,.055);box-shadow:0 0 22px rgba(0,255,156,.08)}
+  .ui-no{
+    font-family:var(--mono);font-size:10.5px;color:var(--cyan);border:1px solid rgba(0,212,255,.35);
+    border-radius:4px;padding:2px 6px;flex-shrink:0;margin-top:1px;
+  }
+  .ui-item.active .ui-no{color:#04120c;background:var(--accent);border-color:var(--accent)}
+  .ui-item b{
+    display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;
+    color:#eafff5;margin-bottom:3px;line-height:1.45;
+  }
+  .ui-item .ui-txt{display:block;font-size:12.3px;color:var(--soft);line-height:1.55}
+  .triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+  .mini-panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:18px}
+  .mini-panel .mp-tag{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:9px}
+  .mini-panel h3{font-family:var(--mono);font-size:13px;letter-spacing:1.2px;color:#eafff5;margin-bottom:8px;text-transform:uppercase}
+  .mini-panel p{font-size:13px;color:var(--soft);line-height:1.7}
+  code{
+    font-family:var(--mono);color:var(--cyan);font-size:11.5px;background:var(--deep);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap;
+  }
+
+  /* ---------- MODES (ONGLETS) ---------- */
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{
+    font-family:var(--mono);font-size:11px;letter-spacing:1.3px;text-transform:uppercase;padding:11px 16px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;transition:.15s;
+  }
+  .tab:hover{color:var(--text);border-color:var(--accent-dim)}
+  .tab.active{color:#04120c;background:var(--accent);border-color:var(--accent);font-weight:700;box-shadow:0 0 20px rgba(0,255,156,.25)}
+  .tab-panel{display:none;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:20px;align-items:start}
+  .tab-panel.active{display:grid;animation:fadeUp .28s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .mode-copy{padding:6px 2px}
+  .badge{
+    display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:2px;padding:4px 9px;border-radius:4px;
+    border:1px solid var(--line);color:var(--cyan);text-transform:uppercase;background:rgba(6,10,14,.6);
+  }
+  .badge.warn{color:var(--warn);border-color:rgba(255,176,32,.45)}
+  .badge.ok{color:var(--accent);border-color:rgba(0,255,156,.4)}
+  .mode-copy h3{font-family:var(--mono);font-size:clamp(19px,2.1vw,25px);line-height:1.28;color:#eafff5;margin:14px 0 10px;letter-spacing:.3px}
+  .mode-copy > p{font-size:14.2px;color:var(--soft);line-height:1.8;margin-bottom:14px}
+  .mode-list{list-style:none;margin:0 0 16px;padding:0}
+  .mode-list li{position:relative;padding-left:22px;margin-bottom:9px;font-size:13.4px;color:var(--soft);line-height:1.68}
+  .mode-list li::before{content:'▸';position:absolute;left:2px;top:0;color:var(--accent);font-family:var(--mono)}
+  .mode-list b{color:#eafff5;font-weight:600}
+  .learn-box{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--deep);padding:13px 15px;margin-top:14px}
+  .learn-box b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+  .learn-box p{font-size:13px;color:var(--soft);line-height:1.68}
+  .pw-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px}
+  .pw-chip{
+    font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid var(--line);background:var(--deep);
+    border-radius:4px;padding:4px 7px;white-space:nowrap;
+  }
+  .pw-chip b{color:var(--accent);font-weight:400}
+
+  /* ---------- FORMULES ---------- */
+  .formula-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .fcard{padding:20px 18px 18px;display:flex;flex-direction:column}
+  .fcard .f-tag{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:11px}
+  .fcard .f-big{
+    font-family:var(--mono);font-size:clamp(26px,2.9vw,34px);color:#eafff5;line-height:1.2;margin-bottom:12px;
+    text-shadow:0 0 18px rgba(0,255,156,.22);word-break:break-word;
+  }
+  .fcard .f-big em{color:var(--accent);font-style:normal}
+  .fcard p{font-size:13.3px;color:var(--soft);line-height:1.72;margin-bottom:12px}
+  .fcard .f-ex{
+    margin-top:auto;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--deep);
+    font-family:var(--mono);font-size:11.5px;color:var(--cyan);line-height:1.65;word-break:break-word;
+  }
+  .fcard .f-ex b{color:var(--accent);font-weight:400}
+
+  /* ---------- BANC D'ESSAI ---------- */
+  .explorer{margin-top:18px;padding:22px}
+  .exp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .exp-head .sec-tag{margin-bottom:6px}
+  .exp-head h3{font-family:var(--mono);font-size:16px;letter-spacing:1.3px;text-transform:uppercase;color:#eafff5;line-height:1.35}
+  .model-switch{display:flex;gap:5px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--deep)}
+  .model-btn{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;border:1px solid transparent;
+    background:transparent;color:var(--muted);padding:7px 10px;border-radius:5px;cursor:pointer;line-height:1.25;transition:.15s;text-align:left;
+  }
+  .model-btn small{display:block;font-size:9px;letter-spacing:.4px;color:inherit;opacity:.78;margin-top:2px}
+  .model-btn:hover{color:var(--text)}
+  .model-btn.active{background:rgba(0,255,156,.1);border-color:var(--accent-dim);color:var(--accent)}
+  .exp-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
+  .exp-controls > label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .pw-input{display:flex;gap:8px}
+  .pw-input input{
+    flex:1;min-width:0;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:12px 13px;
+    color:var(--cyan);font-family:var(--mono);font-size:16px;letter-spacing:1px;outline:none;transition:.15s;
+  }
+  .pw-input input:focus{border-color:var(--accent-dim);box-shadow:0 0 14px rgba(0,255,156,.18)}
+  .icon-square{
+    width:46px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--muted);
+    cursor:pointer;font-size:15px;transition:.15s;
+  }
+  .icon-square:hover{color:var(--accent);border-color:var(--accent-dim)}
+  .exp-hint{font-size:11.5px;color:var(--muted);line-height:1.55;margin:9px 0 12px}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .preset{
+    font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-radius:5px;background:var(--deep);
+    color:var(--muted);padding:6px 8px;cursor:pointer;transition:.15s;
+  }
+  .preset:hover{color:var(--cyan);border-color:rgba(0,212,255,.4)}
+  .preset.active{color:#04120c;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .exp-result{
+    display:flex;align-items:center;gap:18px;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:14px 16px;
+  }
+  .gauge{position:relative;width:118px;height:118px;flex-shrink:0}
+  .gauge svg{transform:rotate(-90deg);display:block}
+  .gauge .val{
+    position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);
+    font-size:30px;color:#eafff5;text-shadow:0 0 14px rgba(0,255,156,.5);
+  }
+  .gauge .val small{font-size:12px;color:var(--muted);margin-left:1px}
+  #expArc{transition:stroke-dashoffset .6s cubic-bezier(.2,.9,.3,1),stroke .25s}
+  .exp-verdict{font-family:var(--mono);font-size:17px;letter-spacing:1.4px;font-weight:700;line-height:1.35}
+  .grade-chip{
+    display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:1.6px;padding:4px 9px;border-radius:5px;
+    margin-top:7px;border:1px solid var(--line);line-height:1.4;
+  }
+  .verdict-sub{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.55}
+  .exp-outcome{
+    margin-top:12px;border-radius:8px;padding:11px 13px;font-family:var(--mono);font-size:11.5px;line-height:1.65;
+    border:1px solid var(--line);background:var(--deep);color:var(--soft);
+  }
+  .exp-outcome b{font-weight:700}
+  .exp-outcome.cracked{border-color:rgba(255,59,92,.45);background:rgba(255,59,92,.06);color:#ff8a9f}
+  .exp-outcome.resist{border-color:rgba(0,255,156,.35);background:rgba(0,255,156,.05);color:var(--accent)}
+  .exp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .exp-stat{border:1px solid var(--line);border-radius:8px;background:var(--deep);padding:10px 12px;min-width:0}
+  .exp-stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+  .exp-stat .v{font-family:var(--mono);font-size:14px;color:var(--cyan);margin-top:4px;line-height:1.45;word-break:break-word}
+  .exp-stat .v small{display:block;font-size:10px;color:var(--muted);line-height:1.45;margin-top:2px;letter-spacing:.2px}
+  .exp-stat.wide{grid-column:1 / -1}
+  .exp-issues{border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:12px;min-height:140px;max-height:680px;overflow:auto}
+  .exp-issues-title{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;margin:1px 2px 10px}
+  .issue{border:1px solid var(--line);border-left-width:3px;border-radius:7px;background:#05090c;padding:11px 13px;margin-bottom:9px}
+  .issue:last-child{margin-bottom:0}
+  .issue .ih{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .issue .it{font-family:var(--mono);font-size:12.5px;color:#eafff5;line-height:1.45}
+  .issue .sev{font-family:var(--mono);font-size:9px;letter-spacing:1.2px;padding:3px 6px;border-radius:4px;text-transform:uppercase;white-space:nowrap}
+  .issue .id{font-size:12.2px;color:var(--soft);margin-top:6px;line-height:1.6}
+  .issue .fix{font-size:12.2px;color:var(--accent-dim);margin-top:7px;line-height:1.6}
+  .issue .fix::before{content:'↳ CORRECTIF : ';font-family:var(--mono);font-size:10px;letter-spacing:.8px;color:var(--accent)}
+  .sev.critique{background:rgba(255,59,92,.14);color:var(--danger);border:1px solid rgba(255,59,92,.5)}
+  .sev.eleve{background:rgba(255,176,32,.14);color:var(--warn);border:1px solid rgba(255,176,32,.5)}
+  .sev.modere{background:rgba(0,212,255,.12);color:var(--cyan);border:1px solid rgba(0,212,255,.45)}
+  .sev.faible{background:rgba(0,255,156,.1);color:var(--accent);border:1px solid rgba(0,255,156,.4)}
+  .issue.ok-issue{border-left-color:var(--accent)}
+  .issue.critique{border-left-color:var(--danger)}
+  .issue.eleve{border-left-color:var(--warn)}
+  .issue.modere{border-left-color:var(--cyan)}
+  .issue.faible{border-left-color:var(--accent-dim)}
+
+  /* ---------- ENSEIGNEMENTS + AVANT/APRÈS ---------- */
+  .insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+  .insight{
+    border:1px solid var(--line);border-radius:10px;padding:16px 17px;
+    background:linear-gradient(180deg,rgba(13,20,27,.92),rgba(10,15,20,.92));
+  }
+  .insight .i-tag{font-family:var(--mono);font-size:10px;letter-spacing:1.8px;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+  .insight b{display:block;font-size:14.5px;color:#eafff5;margin-bottom:5px;line-height:1.4}
+  .insight p{font-size:13px;color:var(--soft);line-height:1.7}
+  .insight em{font-family:var(--mono);font-style:normal;color:var(--cyan);font-size:.95em}
+  .ba{margin-top:18px;padding:20px}
+  .ba-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .ba-head h3{font-family:var(--mono);font-size:13.5px;letter-spacing:1.5px;text-transform:uppercase;color:#eafff5}
+  .ba-head span{font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+  .ba-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+  .ba-col{border:1px solid var(--line);border-radius:9px;background:var(--deep);padding:16px;display:flex;flex-direction:column;gap:9px}
+  .ba-col.bad{border-color:rgba(255,59,92,.38)}
+  .ba-col.good{border-color:rgba(0,255,156,.4)}
+  .ba-pw{font-family:var(--mono);font-size:18px;letter-spacing:1.2px;word-break:break-all;line-height:1.4}
+  .ba-col.bad .ba-pw{color:#ff8a9f}
+  .ba-col.good .ba-pw{color:var(--accent)}
+  .ba-score{font-family:var(--mono);font-size:40px;line-height:1;font-weight:700}
+  .ba-score small{font-size:14px;color:var(--muted);font-weight:400;margin-left:2px}
+  .ba-col.bad .ba-score{color:var(--danger)}
+  .ba-col.good .ba-score{color:var(--accent)}
+  .ba-grade{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+  .ba-col.bad .ba-grade{color:var(--danger)}
+  .ba-col.good .ba-grade{color:var(--accent)}
+  .ba-meta{display:flex;flex-direction:column;gap:5px;border-top:1px dashed var(--line);padding-top:10px;font-family:var(--mono);font-size:11.3px;color:var(--soft);line-height:1.55}
+  .ba-meta b{color:#eafff5;font-weight:400}
+  .ba-arrow{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;
+    font-family:var(--mono);color:var(--accent);font-size:26px;min-width:118px;line-height:1.2;
+  }
+  .ba-arrow small{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);line-height:1.55}
+
+  /* ---------- PRINCIPES ---------- */
+  .principle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .principle{
+    border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:19px 18px;transition:.18s;position:relative;overflow:hidden;
+  }
+  .principle::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent),transparent 70%);opacity:.7}
+  .principle:hover{border-color:var(--accent-dim);transform:translateY(-2px)}
+  .principle.wide{grid-column:1 / -1}
+  .p-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .p-no{font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid rgba(0,212,255,.35);border-radius:4px;padding:2px 6px}
+  .p-ico{font-size:18px;line-height:1}
+  .principle h3{font-family:var(--mono);font-size:14px;letter-spacing:.4px;color:#eafff5;margin-bottom:9px;line-height:1.4}
+  .principle p{font-size:13.2px;color:var(--soft);line-height:1.72;margin-bottom:11px}
+  .p-key{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+  .p-key.cy{color:var(--cyan)}
+
+  /* ---------- PROGRESSION ---------- */
+  .progress-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .prog-cards{display:flex;flex-direction:column;gap:14px}
+  .rank-list{list-style:none;padding:0;margin:0}
+  .rank-list li{
+    display:grid;grid-template-columns:132px 1fr auto;gap:10px;align-items:center;padding:8px 0;
+    border-bottom:1px dashed rgba(22,35,46,.75);font-family:var(--mono);font-size:11.3px;color:var(--soft);
+  }
+  .rank-list li:last-child{border-bottom:none;padding-bottom:0}
+  .rank-name{color:#eafff5;letter-spacing:.4px}
+  .rank-bar{height:7px;border-radius:4px;background:var(--deep);border:1px solid var(--line);overflow:hidden}
+  .rank-bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--accent) 0 5px,var(--accent-dim) 5px 10px);border-radius:3px}
+  .rank-pts{color:var(--accent);white-space:nowrap}
+  .points-table{width:100%;border-collapse:collapse;font-size:12.6px}
+  .points-table td{padding:7px 2px;border-bottom:1px dashed rgba(22,35,46,.75);color:var(--soft);vertical-align:top;line-height:1.55}
+  .points-table tr:last-child td{border-bottom:none}
+  .points-table td:last-child{text-align:right;font-family:var(--mono);color:var(--accent);white-space:nowrap;padding-left:12px;font-size:11.5px}
+
+  /* ---------- CTA + FOOTER ---------- */
+  .cta-final{
+    margin-top:54px;padding:28px 26px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;
+    border-color:rgba(0,255,156,.35);background:linear-gradient(100deg,rgba(0,255,156,.08),rgba(10,15,20,.96) 58%);
+  }
+  .cta-final .sec-tag{margin-bottom:8px}
+  .cta-final h2{font-size:clamp(22px,2.8vw,32px);line-height:1.22;color:#eafff5;margin-bottom:9px}
+  .cta-final h2 .mono{font-family:var(--mono);color:var(--cyan);font-size:.82em;letter-spacing:.5px}
+  .cta-final p{color:var(--soft);font-size:14px;line-height:1.7;max-width:660px}
+  .cta-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .ethic{
+    margin-top:14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.5px;color:var(--muted);
+    line-height:1.7;border-left:2px solid var(--warn);padding-left:12px;
+  }
+  footer{
+    margin-top:32px;text-align:center;font-family:var(--mono);font-size:11px;color:#425a6d;letter-spacing:1.5px;line-height:1.95;
+  }
+  footer b{color:var(--accent-dim);font-weight:400}
+  footer a{color:var(--muted)}
+  footer a:hover{color:var(--accent)}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media(max-width:1100px){
+    .topnav{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+    .topbar .btn.sm{margin-left:auto}
+    .hero{grid-template-columns:1fr;gap:28px;padding-top:42px}
+    .term-card{max-width:720px}
+    .formula-grid{grid-template-columns:1fr 1fr}
+    .formula-grid .fcard:last-child{grid-column:1 / -1}
+  }
+  @media(max-width:980px){
+    .ui-tour{grid-template-columns:1fr}
+    .ui-list{display:grid;grid-template-columns:1fr 1fr}
+    .tab-panel.active{grid-template-columns:1fr}
+    .tab-panel .shot-wrap{max-width:760px}
+    .exp-grid{grid-template-columns:1fr}
+    .exp-issues{max-height:none}
+    .progress-grid{grid-template-columns:1fr}
+    .steps4{grid-template-columns:1fr 1fr}
+    .triple{grid-template-columns:1fr}
+  }
+  @media(max-width:760px){
+    .app{padding:12px 14px 34px}
+    .topbar{top:6px;padding:10px 12px;gap:10px}
+    .brand{font-size:18px;letter-spacing:2.4px}
+    .logo .sub{font-size:8.5px;letter-spacing:1.5px}
+    .hero{padding:32px 2px 30px}
+    .hero h1{letter-spacing:4px}
+    .hero-cta .btn{flex:1 1 220px}
+    .tut-section{margin-top:36px;padding-top:36px;scroll-margin-top:126px}
+    .steps4{grid-template-columns:1fr}
+    .ui-list{grid-template-columns:1fr}
+    .formula-grid{grid-template-columns:1fr}
+    .formula-grid .fcard:last-child{grid-column:auto}
+    .insight-grid{grid-template-columns:1fr}
+    .principle-grid{grid-template-columns:1fr}
+    .principle.wide{grid-column:auto}
+    .ba-grid{grid-template-columns:1fr}
+    .ba-arrow{flex-direction:row;min-width:0;padding:2px 0;gap:10px}
+    .ba-arrow .arr{display:inline-block;transform:rotate(90deg)}
+    .pin{width:22px;height:22px;font-size:9px;border-width:2px}
+    .exp-head{align-items:flex-start}
+    .exp-result{gap:14px;padding:12px}
+    .gauge{width:98px;height:98px}
+    .gauge svg{width:98px;height:98px}
+    .gauge .val{font-size:25px}
+    .exp-verdict{font-size:15px}
+    .cta-final{padding:22px 18px}
+    .cta-actions{width:100%}
+    .cta-actions .btn{flex:1 1 200px}
+    .rank-list li{grid-template-columns:112px 1fr auto;font-size:10.5px}
+  }
+  @media(max-width:440px){
+    .exp-stats{grid-template-columns:1fr}
+    .exp-stat.wide{grid-column:auto}
+    .logo .sub{display:none}
+    .term-body{font-size:11px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .hero h1 .caret{animation:none}
+  }
+
+
+  /* ---------- COMPLÉMENTS ---------- */
+  .guide-strip{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:20px;align-items:center;margin-top:18px}
+  .panel-title{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);
+    margin-bottom:13px;display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .obj-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .obj-mini .o{
+    display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;
+    background:var(--deep);padding:10px 11px;min-width:0;
+  }
+  .obj-mini .oi{font-size:15px;line-height:1.35;flex-shrink:0}
+  .obj-mini .o b{display:block;font-size:12.3px;color:#eafff5;font-weight:600;line-height:1.4}
+  .obj-mini .od{display:block;font-size:11.3px;color:var(--muted);line-height:1.5;margin-top:2px}
+  .obj-mini .op{font-family:var(--mono);font-size:10px;color:var(--accent);white-space:nowrap;margin-left:auto;padding-top:2px}
+  .points-table td:first-child{width:100%}
+  @media(max-width:980px){
+    .guide-strip{grid-template-columns:1fr}
+  }
+  @media(max-width:760px){
+    .obj-mini{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<canvas id="matrix" aria-hidden="true"></canvas>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <a class="logo" href="#top" aria-label="KeyGuard — haut de page">
+      <span class="mark" aria-hidden="true">KG</span>
+      <span>
+        <span class="brand">KEY<span>GUARD</span></span>
+        <span class="sub">Tutoriel · Cybersécurité éthique</span>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="Sommaire du tutoriel">
+      <a href="#parcours">Parcours</a>
+      <a href="#interface">Interface</a>
+      <a href="#modes">Modes</a>
+      <a href="#maths">Maths</a>
+      <a href="#securite">Sécurité</a>
+      <a href="#progression">Progresser</a>
+    </nav>
+    <a class="btn sm" href="keyguard.html">▶ Simulateur</a>
+  </header>
+
+  <main id="main">
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <div class="tag">// Tutoriel interactif · Projet NSI</div>
+        <h1>KEY<span>GUARD</span><span class="caret">_</span></h1>
+        <p class="hero-sub">Comprendre la <b>robustesse des mots de passe</b>, de la force brute à l'entropie.</p>
+        <p class="hero-lead">
+          KeyGuard vous met dans la peau d'un <b style="color:#eafff5">auditeur en cybersécurité éthique</b> :
+          vous observez une attaque simulée, lisez un rapport d'audit, comprenez les formules
+          <span class="math">B<sup>L</sup></span> et <span class="math">log<sub>2</sub>(N)</span>,
+          puis corrigez les failles. Ce tutoriel vous guide de l'interface jusqu'aux principes de sécurité.
+        </p>
+        <div class="hero-cta">
+          <a class="btn solid big" href="keyguard.html">▶ Lancer le simulateur</a>
+          <a class="btn ghost big" href="#interface">🧭 Visiter l'interface</a>
+        </div>
+        <div class="hero-meta" aria-label="En bref">
+          <span><b>3</b> modes de jeu</span>
+          <span><b>5</b> contrats d'audit</span>
+          <span><b>9</b> objectifs</span>
+          <span><b>2</b> formules clés</span>
+        </div>
+      </div>
+
+      <aside class="term-card panel" aria-label="Exemple d'audit express">
+        <div class="term-head" aria-hidden="true">
+          <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
+          <span class="term-title">keyguard — audit express</span>
+        </div>
+        <div class="term-body">
+          <div class="tl"><span class="t">[KEYGUARD]</span> <span class="ok">session d'audit ouverte</span></div>
+          <div class="tl"><span class="t">cible    </span> <span class="cy">soleil2024</span> · L = 10 · B = 36</div>
+          <div class="tl"><span class="t">espace   </span> B^L = 36^10 ≈ <span class="wh">3,66 × 10^15</span></div>
+          <div class="tl"><span class="t">entropie </span> E = 10 × log2(36) ≈ <span class="wh">51,7 bits</span></div>
+          <div class="tl"><span class="t">modèle   </span> Hors ligne GPU · 10^12 h/s</div>
+          <div class="tl"><span class="t">temps    </span> ≈ <span class="wa">30,5 minutes</span></div>
+          <div class="tl"><span class="t">verdict  </span> <span class="bad">0/100 · FAILLE CRITIQUE</span></div>
+          <div class="tl"><span class="t">motifs   </span> <span class="wa">« soleil » + année 2024</span></div>
+          <div class="tl"><span class="t">correction</span> <span class="ok">Cheval-Volant-42! → 87/100</span></div>
+        </div>
+        <div class="term-foot"><span>Même moteur, deux destins</span><span><b>→ 01 · Le parcours</b></span></div>
+      </aside>
+    </section>
+
+    <!-- ================= 01 PARCOURS ================= -->
+    <section class="tut-section" id="parcours">
+      <div class="sec-head">
+        <div class="sec-tag">// 01 · Le parcours</div>
+        <h2>Quatre gestes, <span>une démarche d'audit</span></h2>
+        <p>
+          KeyGuard n'est pas un quiz sur les mots de passe : c'est une boucle complète d'audit.
+          On choisit un cadre de test, on regarde l'attaque, on lit le rapport, puis on corrige —
+          et la correction est vérifiée par le même moteur que l'attaque.
+        </p>
+      </div>
+
+      <div class="steps4">
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">01</span><span class="step-ico" aria-hidden="true">🧭</span></div>
+          <h3>Choisir</h3>
+          <p>Sélectionnez un mode, un modèle d'attaque et un niveau. Le modèle fixe le débit de l'attaquant : du formulaire en ligne au GPU.</p>
+          <div class="step-meta">Mode · Modèle · Niveau</div>
+        </article>
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">02</span><span class="step-ico" aria-hidden="true">▶</span></div>
+          <h3>Lancer</h3>
+          <p>Regardez la simulation de force brute : débit, essais, progression, révélation progressive de la cible. En labour, c'est vous qui essayez.</p>
+          <div class="step-meta">Observer · Essayer</div>
+        </article>
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">03</span><span class="step-ico" aria-hidden="true">📊</span></div>
+          <h3>Lire</h3>
+          <p>Le rapport donne un score /100, les failles par sévérité et un correctif par faille. Les formules B<sup>L</sup> et log₂(N) justifient le score.</p>
+          <div class="step-meta">Score · Failles · Maths</div>
+        </article>
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">04</span><span class="step-ico" aria-hidden="true">🔧</span></div>
+          <h3>Corriger</h3>
+          <p>Proposez un mot de passe plus solide, relancez l'audit et visez la cible. Les points récompensent le progrès réel du rapport.</p>
+          <div class="step-meta">Tester · Prouver · Progresser</div>
+        </article>
+      </div>
+
+      <div class="note-panel">
+        <b>Le réflexe d'auditeur :</b> un mot de passe n'est jamais « bon » dans l'absolu.
+        Il est robuste <b>face à un modèle d'attaque donné</b>, pour un usage donné.
+        KeyGuard sert précisément à rendre ce cadre visible — et à montrer qu'une correction se vérifie.
+      </div>
+    </section>
+
+    <!-- ================= 02 INTERFACE ================= -->
+    <section class="tut-section" id="interface">
+      <div class="sec-head">
+        <div class="sec-tag">// 02 · L'interface</div>
+        <h2>Lire l'écran d'accueil <span>comme un auditeur</span></h2>
+        <p>
+          L'écran d'accueil tient sur une page : en haut les compteurs de session, au centre les trois modes
+          et le parcours, en bas les objectifs et la zone de lancement. Cliquez sur un repère de l'image
+          pour découvrir son rôle.
+        </p>
+      </div>
+
+      <div class="ui-tour">
+        <figure class="shot-wrap panel">
+          <div class="shot-frame">
+            <img src="assets/kg_home.png" width="1500" height="1400" alt="Écran d'accueil de KeyGuard : compteurs, trois modes, parcours en quatre étapes, objectifs et zone de lancement.">
+            <button class="pin active" type="button" data-pin="1" style="left:82%;top:4.7%" aria-label="Repère 1 : compteurs de session">1</button>
+            <button class="pin" type="button" data-pin="2" style="left:3.8%;top:31.6%" aria-label="Repère 2 : les trois modes">2</button>
+            <button class="pin" type="button" data-pin="3" style="left:49.4%;top:49.6%" aria-label="Repère 3 : le fil conducteur">3</button>
+            <button class="pin" type="button" data-pin="4" style="left:3.8%;top:61.4%" aria-label="Repère 4 : les objectifs">4</button>
+            <button class="pin" type="button" data-pin="5" style="left:44%;top:81%" aria-label="Repère 5 : la zone de lancement">5</button>
+            <button class="pin" type="button" data-pin="6" style="left:79.2%;top:82.8%" aria-label="Repère 6 : le bouton Comment jouer">6</button>
+          </div>
+          <figcaption>Écran d'accueil de KeyGuard — cliquez sur un repère numéroté pour afficher son rôle.</figcaption>
+        </figure>
+
+        <div class="ui-list" aria-label="Rôle des éléments de l'écran d'accueil">
+          <button class="ui-item active" type="button" data-pin="1">
+            <span class="ui-no">01</span>
+            <span><b>Compteurs de session</b><span class="ui-txt">Score total, nombre d'audits et grade : la progression globale, sauvegardée dans le navigateur.</span></span>
+          </button>
+          <button class="ui-item" type="button" data-pin="2">
+            <span class="ui-no">02</span>
+            <span><b>Les trois modes</b><span class="ui-txt">Laboratoire, Prédiction et Contrats d'audit. Un clic sélectionne le mode, encadré en vert.</span></span>
+          </button>
+          <button class="ui-item" type="button" data-pin="3">
+            <span class="ui-no">03</span>
+            <span><b>Le fil conducteur</b><span class="ui-txt">Quatre étapes : choisir, jouer, comprendre, progresser. La même logique revient dans chaque mode.</span></span>
+          </button>
+          <button class="ui-item" type="button" data-pin="4">
+            <span class="ui-no">04</span>
+            <span><b>Les objectifs</b><span class="ui-txt">Neuf défis à débloquer (premier audit, corriger en un coup, résister aux 3 modèles…). Chacun rapporte des points.</span></span>
+          </button>
+          <button class="ui-item" type="button" data-pin="5">
+            <span class="ui-no">05</span>
+            <span><b>La zone de lancement</b><span class="ui-txt">Modèle d'attaque (En ligne, GPU, bcrypt), niveau du mot de passe, puis ▶ COMMENCER.</span></span>
+          </button>
+          <button class="ui-item" type="button" data-pin="6">
+            <span class="ui-no">06</span>
+            <span><b>Aide &amp; guide de jeu</b><span class="ui-txt">Le bouton COMMENT JOUER (ou AIDE en haut) ouvre le guide complet, sans quitter la partie.</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="triple">
+        <div class="mini-panel">
+          <div class="mp-tag">Colonne gauche</div>
+          <h3>La cible &amp; les maths</h3>
+          <p>La cible (masquée), <code>L</code> et <code>B</code>, l'espace <code>B^L</code>, l'entropie <code>log₂(N)</code> et le temps de craquage estimé. C'est la justification mathématique du score.</p>
+        </div>
+        <div class="mini-panel">
+          <div class="mp-tag">Colonne centrale</div>
+          <h3>La simulation d'attaque</h3>
+          <p>Le film de l'attaque : débit, essais, temps écoulé, progression et issue (<b style="color:var(--danger)">CRACKÉ</b> ou <b style="color:var(--accent)">RÉSISTE</b>). En bas, le champ change selon le mode : essai, proposition ou correction.</p>
+        </div>
+        <div class="mini-panel">
+          <div class="mp-tag">Colonne droite</div>
+          <h3>Le rapport d'audit</h3>
+          <p>Le score /100, le verdict, le grade et les anomalies triées par sévérité. Chaque faille est suivie d'un correctif concret. Le journal de session garde la trace de vos audits.</p>
+        </div>
+      </div>
+    </section>
+
+        <!-- ================= 03 MODES ================= -->
+    <section class="tut-section" id="modes">
+      <div class="sec-head">
+        <div class="sec-tag">// 03 · Les trois modes</div>
+        <h2>Trois rôles, <span>un même moteur d'audit</span></h2>
+        <p>
+          Laboratoire, Prédiction, Contrats d'audit : les trois modes changent ce que vous devez faire,
+          jamais la façon dont le mot de passe est évalué. Sélectionnez un onglet pour voir l'écran de jeu
+          correspondant et ce qu'il faut y comprendre.
+        </p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Choisir un mode de jeu">
+        <button class="tab active" type="button" role="tab" id="tab-lab" aria-selected="true" aria-controls="tp-lab" data-tab="lab">🧪 Laboratoire</button>
+        <button class="tab" type="button" role="tab" id="tab-predict" aria-selected="false" aria-controls="tp-predict" data-tab="predict">🔮 Prédiction</button>
+        <button class="tab" type="button" role="tab" id="tab-contract" aria-selected="false" aria-controls="tp-contract" data-tab="contract">📜 Contrats d'audit</button>
+      </div>
+
+      <div class="tab-panel active" id="tp-lab" role="tabpanel" aria-labelledby="tab-lab">
+        <div class="mode-copy">
+          <span class="badge ok">Mode 01 · vous êtes l'attaquant</span>
+          <h3>Laboratoire — craquez le code caché</h3>
+          <p>
+            Le jeu génère un code secret et l'affiche masqué. À vous de le retrouver en tapant vos essais
+            dans le champ <b>🧪 VOTRE ESSAI</b>. Chaque échec vous rapproche : le jeu compte les caractères
+            <b>bien placés</b>, révèle progressivement le début du code et dévoile un nouvel indice.
+          </p>
+          <ul class="mode-list">
+            <li><b>Cinq niveaux</b> : Novice (8 caractères, minuscules + chiffres), Intermédiaire (10, + majuscules), Avancé (13, + symboles), Expert (18, tous les jeux), Chaos (longueur et jeux tirés au hasard).</li>
+            <li><b>5 à 7 indices</b> : composition (chiffres, symboles), première et dernière lettre, année éventuelle, majuscules, lettre du milieu, puis le code en clair si vous séchez.</li>
+            <li><b>Victoire</b> : le code exact est trouvé. Vous gagnez <code>30 pts</code>, plus un bonus de <code>20</code>, <code>12</code>, <code>6</code> ou <code>3 pts</code> selon que vous réussissez en 3, 6, 10 essais ou plus.</li>
+            <li><b>Rejouer</b> : après la victoire, le bouton devient <b>NOUVEAU CODE →</b> et relance une manche avec le même niveau.</li>
+          </ul>
+          <div class="learn-box">
+            <b>Ce que le mode illustre</b>
+            <p>
+              Un code court ou peu varié tombe vite, même sans indice ; et chaque information divulguée
+              (longueur, caractères, position) réduit l'espace des possibilités. En sécurité, tout message
+              d'erreur ou journal trop bavard est déjà une fuite d'information.
+            </p>
+          </div>
+        </div>
+        <figure class="shot-wrap panel">
+          <div class="shot-frame">
+            <img src="assets/kg_lab.png" width="1500" height="950" alt="Mode Laboratoire de KeyGuard : code masqué, cible entourée d'un cadre rouge, champ VOTRE ESSAI et bouton ESSAYER." loading="lazy">
+          </div>
+          <figcaption>Mode Laboratoire au démarrage : cible masquée (••••••••••), panneau VOTRE ESSAI et bouton ESSAYER.</figcaption>
+        </figure>
+      </div>
+
+      <div class="tab-panel" id="tp-predict" role="tabpanel" aria-labelledby="tab-predict">
+        <div class="mode-copy">
+          <span class="badge warn">Mode 02 · vous êtes l'auditeur</span>
+          <h3>Prédiction — devinez avant l'attaque</h3>
+          <p>
+            Ici le mot de passe est affiché en clair, mais son <b>temps de craquage est masqué</b>
+            (<code>???</code>). Vous devez prédire l'issue de l'attaque — <b>💀 CRACKÉ</b> ou <b>🛡 RÉSISTE</b> —
+            puis estimer son score sur 100 avec le curseur. Le bouton <b>▶ LANCER L'ATTAQUE</b> révèle alors
+            la formule, déclenche la simulation et compare votre prédiction au rapport réel.
+          </p>
+          <ul class="mode-list">
+            <li><b>Verdict juste</b> : <code>+30 pts</code>. Un mot de passe « craque » si son temps estimé est inférieur à un an (<code>31 557 600 s</code>).</li>
+            <li><b>Score bien estimé</b> : <code>+20 pts</code> si vous êtes à ±10 points du score réel, <code>+10 pts</code> si vous êtes à ±25.</li>
+            <li><b>Progression</b> : chaque nouveau meilleur score ajoute sa différence au total. Trois bonnes prédictions débloquent l'objectif <b>Voyant</b>.</li>
+            <li><b>Mot de passe libre</b> : le champ <b>AUDITER</b> permet de proposer votre propre mot de passe et de recommencer une prédiction dessus.</li>
+          </ul>
+          <div class="learn-box">
+            <b>Ce que le mode illustre</b>
+            <p>
+              À l'œil, un mot de passe paraît souvent solide à cause de sa longueur ou de sa complexité
+              apparente. La prédiction vous force à raisonner en <b>espace × débit</b> : <code>B^L</code>,
+              alphabet réellement utilisé, modèle d'attaque. C'est le réflexe de l'auditeur.
+            </p>
+          </div>
+        </div>
+        <figure class="shot-wrap panel">
+          <div class="shot-frame">
+            <img src="assets/kg_pred.png" width="1500" height="950" alt="Mode Prédiction de KeyGuard : mot de passe affiché en clair, temps de craquage masqué ???, choix CRACKÉ ou RÉSISTE, curseur de score et bouton LANCER L'ATTAQUE." loading="lazy">
+          </div>
+          <figcaption>Mode Prédiction : le mot de passe est lisible, mais le temps de craquage reste « ??? » tant que vous n'avez pas parié.</figcaption>
+        </figure>
+      </div>
+
+      <div class="tab-panel" id="tp-contract" role="tabpanel" aria-labelledby="tab-contract">
+        <div class="mode-copy">
+          <span class="badge">Mode 03 · cinq missions</span>
+          <h3>Contrats d'audit — corriger sous contrainte</h3>
+          <p>
+            Cinq situations réalistes, cinq mots de passe fautifs à remettre d'aplomb. L'attaque se lance
+            automatiquement, le rapport s'affiche : lisez les correctifs, puis proposez votre propre
+            mot de passe dans le champ <b>🔧 CORRECTION</b> et cliquez sur <b>AUDITER LA CORRECTION</b>.
+            Le même moteur vérifie si vous atteignez le score cible.
+          </p>
+          <ul class="mode-list">
+            <li><b>Contrats 01 à 04</b> — Le stagiaire, Le WiFi de l'entreprise, Le compte administrateur, Le mot de passe du dirigeant : atteindre <code>70/100</code>.</li>
+            <li><b>Contrat 05</b> — Le serveur de production : atteindre <code>85/100</code>, le seuil du verdict <b>SÉCURISÉ</b>, face au modèle d'attaque hors ligne.</li>
+            <li><b>Récompense</b> : <code>+50 pts</code> par contrat validé et déblocage du suivant. La cible est fixe, le bouton de cible indique « CIBLE FIXE ».</li>
+            <li><b>Audits en série</b> : chaque correction est un nouvel audit complet (nouvelle attaque, nouveau rapport). On peut aussi continuer à améliorer un mot de passe déjà validé.</li>
+          </ul>
+          <div class="learn-box">
+            <b>Ce que le mode illustre</b>
+            <p>
+              Un bon correctif ne se devine pas : il se mesure. Corriger, ce n'est pas seulement « ajouter
+              un point d'exclamation », c'est allonger, diversifier et supprimer les motifs prévisibles —
+              puis vérifier que le score cible est atteint.
+            </p>
+          </div>
+        </div>
+        <figure class="shot-wrap panel">
+          <div class="shot-frame">
+            <img src="assets/kg_contract.png" width="1500" height="950" alt="Mode Contrats d'audit de KeyGuard : contexte du contrat, cible avec le score objectif, barre de progression des contrats et rapport d'audit." loading="lazy">
+          </div>
+          <figcaption>Contrat d'audit en cours : contexte de la mission, objectif de score et rapport de l'attaque.</figcaption>
+        </figure>
+      </div>
+
+      <div class="guide-strip">
+        <figure class="shot-wrap panel">
+          <div class="shot-frame">
+            <img src="assets/kg_guide.png" width="1500" height="950" alt="Guide Comment jouer de KeyGuard ouvert en surimpression : objectif, étapes 1 à 4, points et note d'éthique." loading="lazy">
+          </div>
+          <figcaption>Le guide intégré s'ouvre par-dessus l'écran d'accueil, sans quitter la partie.</figcaption>
+        </figure>
+        <div class="mode-copy">
+          <span class="badge">Aide intégrée</span>
+          <h3>Le guide « Comment jouer », à portée de clic</h3>
+          <p>
+            Sur l'écran d'accueil, le bouton <b>📖 COMMENT JOUER</b> ouvre un guide complet ; dans une partie,
+            le bouton <b>📖 AIDE</b> en haut à droite fait la même chose. Le guide résume l'objectif, les trois
+            modes, le rôle de chaque panneau, le barème des points et rappelle la note d'éthique.
+          </p>
+          <ul class="mode-list">
+            <li><b>Se repérer</b> : à quoi servent la cible, la simulation d'attaque et le rapport d'audit.</li>
+            <li><b>Comprendre le barème</b> : points gagnés uniquement en améliorant réellement le score, bonus de prédiction et de contrat, points d'objectifs.</li>
+            <li><b>Respecter le cadre</b> : n'auditez que des mots de passe dont vous avez le droit de tester la robustesse.</li>
+          </ul>
+          <div class="learn-box">
+            <b>À savoir</b>
+            <p>Le guide ne s'ouvre plus automatiquement à la première visite : appelez-le quand vous en avez besoin. La touche <code>Échap</code> ou un clic sur le fond sombre le referme.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+        <!-- ================= 04 MATHS ================= -->
+    <section class="tut-section" id="maths">
+      <div class="sec-head">
+        <div class="sec-tag">// 04 · Les mathématiques du jeu</div>
+        <h2>Deux formules, <span>un seul verdict</span></h2>
+        <p>
+          Tout le rapport d'audit découle de deux idées : l'espace des mots de passe possibles
+          (<code>B^L</code>) et la quantité d'information qu'il représente (<code>log₂(N)</code>).
+          Le temps de craquage n'est que le rapport entre cet espace et le débit de la machine attaquante.
+        </p>
+      </div>
+
+      <div class="formula-grid">
+        <article class="fcard panel">
+          <div class="f-tag">Formule 01 · Taille de l'espace</div>
+          <div class="f-big">B<em><sup>L</sup></em></div>
+          <p>
+            <b>B</b> est le nombre de caractères distincts que le mot de passe peut utiliser : on additionne
+            les tailles des catégories présentes — 26 minuscules, 26 majuscules, 10 chiffres, 32 symboles,
+            soit <b>94</b> au maximum. <b>L</b> est la longueur. Le nombre de combinaisons possibles est
+            donc <b>B<sup>L</sup></b>.
+          </p>
+          <div class="f-ex">
+            « soleil2024 » → L = 10, B = 26 + 10 = 36<br>
+            B<sup>L</sup> = 36<sup>10</sup> ≈ <b>3,66 × 10<sup>15</sup></b> combinaisons
+          </div>
+        </article>
+
+        <article class="fcard panel">
+          <div class="f-tag">Formule 02 · Entropie en bits</div>
+          <div class="f-big">log<em>₂</em>(N) = L × log<em>₂</em>(B)</div>
+          <p>
+            L'entropie mesure l'incertitude de l'attaquant, en <b>bits</b>. Puisque <code>N = B^L</code>,
+            le passage au logarithme transforme la puissance en multiplication :
+            <code>log₂(B^L) = L × log₂(B)</code>. Chaque bit supplémentaire double le nombre de possibilités.
+            Le score vise 128 bits pour 100/100.
+          </p>
+          <div class="f-ex">
+            « soleil2024 » → 10 × log₂(36) = 10 × 5,170 ≈ <b>51,7 bits</b><br>
+            Chaque caractère ajouté apporte log₂(B) ≈ 5,2 bits ici ; avec 94 symboles possibles, ≈ 6,55 bits.
+          </div>
+        </article>
+
+        <article class="fcard panel">
+          <div class="f-tag">Formule 03 · Temps de craquage</div>
+          <div class="f-big">t ≈ B<em><sup>L</sup></em> / (2 × débit)</div>
+          <p>
+            En moyenne, une attaque par force brute trouve la bonne combinaison après avoir exploré la
+            moitié de l'espace. On divise donc <code>B^L</code> par le débit de la machine (essais par seconde).
+            En passant au log décimal : <code>log₁₀(t) ≈ L × log₁₀(B) − log₁₀(débit) − log₁₀(2)</code>.
+          </p>
+          <div class="f-ex">
+            « soleil2024 » sur GPU (10<sup>12</sup> h/s) :<br>
+            log₁₀(t) ≈ 15,563 − 12 − 0,301 ≈ 3,262 → t ≈ 10<sup>3,262</sup> s ≈ <b>30,5 minutes</b><br>
+            Seuil du jeu : 1 an = 31 557 600 s (log₁₀ ≈ 7,499). En dessous → <b>💀 CRACKÉ</b>, au-dessus → <b>🛡 RÉSISTE</b>.
+          </div>
+        </article>
+      </div>
+
+            <div class="explorer panel" id="banc">
+        <div class="exp-head">
+          <div>
+            <div class="sec-tag">// Banc d'essai</div>
+            <h3>Testez un mot de passe, changez le modèle d'attaque</h3>
+          </div>
+          <div class="model-switch" role="group" aria-label="Modèle d'attaque simulé">
+            <button class="model-btn" type="button" data-model="online" aria-pressed="false">En ligne<small>10² h/s · formulaire</small></button>
+            <button class="model-btn active" type="button" data-model="gpu" aria-pressed="true">GPU hors ligne<small>10¹² h/s · MD5</small></button>
+            <button class="model-btn" type="button" data-model="bcrypt" aria-pressed="false">bcrypt<small>10⁴ h/s · lent + sel</small></button>
+          </div>
+        </div>
+
+        <div class="exp-grid">
+          <div class="exp-controls">
+            <label for="expPw">Mot de passe à auditer</label>
+            <div class="pw-input">
+              <input id="expPw" type="text" value="soleil2024" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="expHint">
+              <button class="icon-square" id="expToggle" type="button" aria-label="Masquer le mot de passe" aria-pressed="false" title="Afficher / masquer">👁</button>
+            </div>
+            <p class="exp-hint" id="expHint">Tout est calculé dans votre navigateur : rien n'est envoyé. Choisissez un exemple ou tapez votre propre mot de passe (64 caractères max).</p>
+            <div class="presets" aria-label="Exemples de mots de passe">
+              <button class="preset active" type="button" data-pw="soleil2024">soleil2024</button>
+              <button class="preset" type="button" data-pw="Azerty123">Azerty123</button>
+              <button class="preset" type="button" data-pw="MotDePasse2024!">MotDePasse2024!</button>
+              <button class="preset" type="button" data-pw="xK9!mQ2#vLp7">xK9!mQ2#vLp7</button>
+              <button class="preset" type="button" data-pw="Cheval-Volant-42!">Cheval-Volant-42!</button>
+            </div>
+
+            <div class="exp-result">
+              <div class="gauge" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="118" height="118">
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#16232e" stroke-width="8"></circle>
+                  <circle id="expArc" cx="60" cy="60" r="52" fill="none" stroke="#00ff9c" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73" transform="rotate(-90 60 60)"></circle>
+                </svg>
+                <div class="val"><span id="expScore">0</span></div>
+              </div>
+              <div>
+                <div class="exp-verdict" id="expVerdict">—</div>
+                <div><span class="grade-chip" id="expGrade">GRADE : —</span></div>
+                <div class="verdict-sub" id="expSub">—</div>
+              </div>
+            </div>
+
+            <div class="exp-outcome" id="expOutcome" aria-live="polite">—</div>
+
+            <div class="exp-stats">
+              <div class="exp-stat">
+                <div class="k">Longueur &amp; alphabet</div>
+                <div class="v" id="expLB">L = 10 · B = 36</div>
+                <div class="v"><small id="expSets">minuscules + chiffres</small></div>
+              </div>
+              <div class="exp-stat">
+                <div class="k">Entropie log₂(N)</div>
+                <div class="v" id="expBits">— bits</div>
+              </div>
+              <div class="exp-stat">
+                <div class="k">Espace B^L</div>
+                <div class="v" id="expSpace">—</div>
+              </div>
+              <div class="exp-stat">
+                <div class="k">Temps de craquage</div>
+                <div class="v" id="expTime">—</div>
+                <div class="v"><small id="expTimeLog">—</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exp-issues" aria-label="Rapport d'audit du mot de passe testé">
+            <div class="exp-issues-title">Rapport d'audit — anomalies et correctifs</div>
+            <div id="expIssues"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= 05 SÉCURITÉ ================= -->
+    <section class="tut-section" id="securite">
+      <div class="sec-head">
+        <div class="sec-tag">// 05 · Les principes de sécurité</div>
+        <h2>Ce que KeyGuard <span>vous apprend vraiment</span></h2>
+        <p>
+          Derrière le jeu, six principes s'appliquent à n'importe quel compte réel. Ils sont classés
+          du plus fondamental au plus opérationnel, et chacun est illustré par une règle du moteur d'audit.
+        </p>
+      </div>
+
+      <div class="principle-grid">
+        <article class="principle">
+          <div class="p-top"><span class="p-no">01</span><span class="p-ico" aria-hidden="true">📏</span></div>
+          <h3>La longueur d'abord</h3>
+          <p>
+            Allonger est le levier le plus puissant : chaque caractère ajouté multiplie l'espace par
+            <code>B</code>, alors que chaque catégorie ajoutée ne fait que l'augmenter de quelques unités.
+            Un mot de passe de moins de 12 caractères est pénalisé par l'audit ; 16 ou plus donnent une vraie marge.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Visez 12 caractères minimum, idéalement 16 — ou une phrase de passe de 4 mots et plus.</p>
+        </article>
+
+        <article class="principle">
+          <div class="p-top"><span class="p-no">02</span><span class="p-ico" aria-hidden="true">🔤</span></div>
+          <h3>Diversifier l'alphabet réellement utilisé</h3>
+          <p>
+            <code>B</code> ne compte que les catégories effectivement présentes : minuscules, majuscules,
+            chiffres et symboles. Tout en minuscules, <code>B = 26</code> et chaque caractère ne rapporte que
+            4,7 bits ; avec les quatre catégories, <code>B = 94</code> et chaque caractère en rapporte 6,55.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Un seul jeu de caractères = faille critique ; deux jeux = anomalie modérée. Mélangez au moins trois catégories, idéalement quatre.</p>
+        </article>
+
+        <article class="principle">
+          <div class="p-top"><span class="p-no">03</span><span class="p-ico" aria-hidden="true">🚫</span></div>
+          <h3>Bannir les motifs prévisibles</h3>
+          <p>
+            Dictionnaire, mot courant intégré, suites de caractères (<code>abc</code>, <code>123</code>),
+            répétitions, promenades sur le clavier (<code>azerty</code>, <code>qsdf</code>), années et dates :
+            ces motifs sont testés en priorité par les attaquants, avant même la force brute.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Chaque motif détecté retire des points au score, indépendamment de la longueur. Le « leetspeak » (<code>P@ssw0rd</code>) ne trompe personne : les règles de substitution sont connues.</p>
+        </article>
+
+        <article class="principle">
+          <div class="p-top"><span class="p-no">04</span><span class="p-ico" aria-hidden="true">⚙️</span></div>
+          <h3>Le modèle d'attaque change tout</h3>
+          <p>
+            Un même mot de passe n'est pas « robuste » dans l'absolu. En ligne, le serveur limite les essais
+            (<code>10² h/s</code>) ; sur un hash MD5 non salé, une ferme GPU teste <code>10¹² h/s</code> ;
+            avec bcrypt (coût 12) et un sel unique, le débit retombe à <code>10⁴ h/s</code>.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Le verdict <b>💀 CRACKÉ / 🛡 RÉSISTE</b> dépend du modèle sélectionné. Côté serveur : jamais de MD5 ou SHA-1 nu, mais une fonction de hachage lente et salée, et de la limitation de débit.</p>
+        </article>
+
+        <article class="principle">
+          <div class="p-top"><span class="p-no">05</span><span class="p-ico" aria-hidden="true">⚖️</span></div>
+          <h3>Le score d'audit ne remplace pas le temps de craquage</h3>
+          <p>
+            La formule <code>B^L / (2 × débit)</code> suppose un tirage uniformément aléatoire. Un mot de passe
+            comme <code>MotDePasse2024!</code> affiche donc un temps énorme, mais reste noté <b>37/100 (FAIBLE)</b> :
+            le dictionnaire et l'année sont des failles que la force brute « aveugle » ne voit pas.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Lisez toujours les deux ensemble : l'entropie et le temps donnent l'ordre de grandeur, les anomalies révèlent la prévisibilité réelle.</p>
+        </article>
+
+        <article class="principle">
+          <div class="p-top"><span class="p-no">06</span><span class="p-ico" aria-hidden="true">🔐</span></div>
+          <h3>Ne pas réutiliser, et protéger au-delà du mot de passe</h3>
+          <p>
+            Un mot de passe fort réutilisé partout reste une faille : une fuite sur un site expose tous les
+            autres. Un gestionnaire de mots de passe permet des mots de passe uniques et aléatoires ;
+            la double authentification (2FA) ajoute une barrière même si le mot de passe fuit.
+          </p>
+          <span class="p-key">Règle KeyGuard</span>
+          <p>Un mot de passe unique par service, généré aléatoirement (16 caractères ou plus), stocké dans un gestionnaire, avec 2FA quand c'est possible.</p>
+        </article>
+      </div>
+
+      <div class="ba panel">
+        <div class="ba-head">
+          <h3>Avant / après : même moteur, deux destins</h3>
+          <span>Modèle hors ligne GPU · 10¹² h/s</span>
+        </div>
+        <div class="ba-grid">
+          <div class="ba-col bad">
+            <div class="ba-grade">Avant · mot de passe fautif</div>
+            <div class="ba-pw">soleil2024</div>
+            <div class="ba-score">0<small>/100</small></div>
+            <div class="ba-grade">💀 FAILLE CRITIQUE</div>
+            <div class="ba-meta">
+              <span>L = <b>10</b> · B = <b>36</b> (minuscules + chiffres)</span>
+              <span>E = 10 × log₂(36) ≈ <b>51,7 bits</b></span>
+              <span>Espace B^L ≈ <b>3,66 × 10<sup>15</sup></b></span>
+              <span>Temps ≈ <b>30,5 minutes</b> → CRACKÉ</span>
+              <span>5 anomalies : mot connu, longueur, alphabet, année, entropie</span>
+            </div>
+          </div>
+          <div class="ba-arrow" aria-hidden="true">
+            <span class="arr">→</span>
+            <small>+ 7 caractères<br>+ 2 catégories<br>− tous les motifs</small>
+          </div>
+          <div class="ba-col good">
+            <div class="ba-grade">Après · correction vérifiée</div>
+            <div class="ba-pw">Cheval-Volant-42!</div>
+            <div class="ba-score">87<small>/100</small></div>
+            <div class="ba-grade">🛡 SÉCURISÉ</div>
+            <div class="ba-meta">
+              <span>L = <b>17</b> · B = <b>94</b> (les 4 catégories)</span>
+              <span>E = 17 × log₂(94) ≈ <b>111,4 bits</b></span>
+              <span>Espace B^L ≈ <b>10<sup>33,54</sup></b></span>
+              <span>Temps ≈ <b>10<sup>13</sup> années</b> → RÉSISTE</span>
+              <span>0 anomalie : ni mot courant, ni suite, ni date</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+        <!-- ================= 06 PROGRESSION ================= -->
+    <section class="tut-section" id="progression">
+      <div class="sec-head">
+        <div class="sec-tag">// 06 · Progression &amp; récompenses</div>
+        <h2>Des points qui récompensent <span>le progrès réel</span></h2>
+        <p>
+          KeyGuard n'offre pas de points pour avoir cliqué : seuls les meilleurs scores, les prédictions
+          justes, les contrats validés et les objectifs débloqués rapportent. La progression est sauvegardée
+          dans le navigateur (<code>localStorage</code>) et reste sur votre machine.
+        </p>
+      </div>
+
+      <div class="progress-grid">
+        <div class="prog-cards">
+          <div class="panel">
+            <div class="panel-title">Grades — seuils de points</div>
+            <ul class="rank-list">
+              <li><span class="rank-name">Recrue</span><span class="rank-bar"><i style="width:8%"></i></span><span class="rank-pts">0 – 299 pts</span></li>
+              <li><span class="rank-name">Analyste</span><span class="rank-bar"><i style="width:15%"></i></span><span class="rank-pts">300 – 699 pts</span></li>
+              <li><span class="rank-name">Pentester</span><span class="rank-bar"><i style="width:35%"></i></span><span class="rank-pts">700 – 1199 pts</span></li>
+              <li><span class="rank-name">Expert Sécurité</span><span class="rank-bar"><i style="width:60%"></i></span><span class="rank-pts">1200 – 1999 pts</span></li>
+              <li><span class="rank-name">KeyGuard Master</span><span class="rank-bar"><i style="width:100%"></i></span><span class="rank-pts">2000 pts et +</span></li>
+            </ul>
+            <p class="exp-hint" style="margin:12px 0 0">Le grade s'affiche dans l'en-tête de l'écran d'accueil, à côté du score total et du nombre d'audits.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Barème des points</div>
+            <table class="points-table">
+              <tbody>
+                <tr><td>Améliorer son meilleur score d'audit</td><td>+ gain (0 à 100)</td></tr>
+                <tr><td>🧪 Laboratoire — code trouvé en 3 / 6 / 10 essais ou plus</td><td>30 + 20 / 12 / 6 / 3</td></tr>
+                <tr><td>🔮 Prédiction — verdict CRACKÉ / RÉSISTE juste</td><td>+30</td></tr>
+                <tr><td>🔮 Prédiction — score estimé à ±10 (ou ±25)</td><td>+20 (+10)</td></tr>
+                <tr><td>🔮 Prédiction — nouveau meilleur score</td><td>+ écart</td></tr>
+                <tr><td>📜 Contrat d'audit validé (cible atteinte)</td><td>+50</td></tr>
+                <tr><td>🎯 Objectif débloqué (une seule fois)</td><td>+10 à +60</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Les 9 objectifs à débloquer</div>
+          <div class="obj-mini">
+            <div class="o"><span class="oi" aria-hidden="true">🎯</span><div><b>Premier audit</b><span class="od">Lancer son premier audit</span></div><span class="op">+10</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">💀</span><div><b>Victime de force brute</b><span class="od">Faire craquer un mot de passe</span></div><span class="op">+20</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">🛡</span><div><b>Mur de sécurité</b><span class="od">Faire résister un mot de passe</span></div><span class="op">+20</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">💯</span><div><b>Sans faille</b><span class="od">Atteindre 100/100</span></div><span class="op">+30</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">🔧</span><div><b>Réparateur</b><span class="od">Passer de &lt; 30 à ≥ 70 en une correction</span></div><span class="op">+30</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">🧪</span><div><b>Casseur de codes</b><span class="od">Retrouver un code caché du laboratoire</span></div><span class="op">+30</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">⚡</span><div><b>Triple résistance</b><span class="od">Résister aux 3 modèles d'attaque</span></div><span class="op">+40</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">🔮</span><div><b>Voyant</b><span class="od">Réussir 3 prédictions d'attaque</span></div><span class="op">+40</span></div>
+            <div class="o"><span class="oi" aria-hidden="true">📜</span><div><b>Auditeur certifié</b><span class="od">Terminer les 5 contrats d'audit</span></div><span class="op">+60</span></div>
+          </div>
+          <p class="exp-hint" style="margin:12px 0 0">
+            Chaque objectif est vérifié à chaque rapport ou contrat. Le journal de session, en bas de l'écran de jeu,
+            conserve l'historique de vos audits.
+          </p>
+        </div>
+      </div>
+
+      <div class="cta-final panel">
+        <div>
+          <div class="sec-tag">// Prêt à auditer ?</div>
+          <h2>À vous de jouer : <span class="mono">corrigez, mesurez, recommencez.</span></h2>
+          <p>
+            Ouvrez le simulateur, lancez un premier audit en mode Laboratoire ou attaquez directement
+            le <b>Contrat 01 — Le stagiaire</b>. Revenez ensuite tester vos propres mots de passe dans le
+            banc d'essai ci-dessus.
+          </p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn solid big" href="keyguard.html">▶ Ouvrir KeyGuard</a>
+          <a class="btn ghost big" href="#top">↑ Revenir en haut</a>
+        </div>
+        <div class="ethic">
+          ⚠ Note d'éthique — KeyGuard est un outil pédagogique : n'auditez que des mots de passe dont vous
+          avez le droit de tester la robustesse. Le but est de corriger les failles, pas de les exploiter.
+          Tout est calculé localement dans votre navigateur : aucun mot de passe n'est envoyé.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>KEYGUARD · <b>PROJET NSI</b> · TUTORIEL INTERACTIF</div>
+    <div><a href="keyguard.html">Simulateur</a> · <a href="#interface">Interface</a> · <a href="#maths">Maths</a> · <a href="#securite">Sécurité</a> · <a href="#top">Haut de page</a></div>
+  </footer>
+</div>
+
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     1. FOND MATRIX
+     ============================================================ */
+  (function matrix(){
+    const cv = document.getElementById('matrix');
+    if(!cv) return;
+    const ctx = cv.getContext('2d');
+    if(!ctx) return;
+    const glyphs = '01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ<>/{}[]#$%&*+=?;:';
+    const fs = 16;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cols = [], w = 0, h = 0;
+
+    function resize(){
+      w = cv.width = window.innerWidth;
+      h = cv.height = window.innerHeight;
+      cols = Array.from({length: Math.ceil(w / fs)}, () => Math.random() * Math.floor(h / fs));
+    }
+    function draw(clearAll){
+      if(clearAll) ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(5,7,10,0.12)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.font = fs + 'px Consolas, "Courier New", monospace';
+      ctx.textBaseline = 'top';
+      for(let i = 0; i < cols.length; i++){
+        const ch = glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+        const y = cols[i] * fs;
+        ctx.fillStyle = Math.random() < 0.6 ? 'rgba(0,255,156,0.9)' : 'rgba(0,212,255,0.6)';
+        ctx.fillText(ch, i * fs, y);
+        if(y > h && Math.random() > 0.975) cols[i] = 0; else cols[i]++;
+      }
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    if(reduce){ draw(true); return; }
+
+    let last = 0, raf = 0, running = true;
+    function loop(t){
+      if(!running) return;
+      if(t - last > 72){ draw(); last = t; }
+      raf = requestAnimationFrame(loop);
+    }
+    document.addEventListener('visibilitychange', () => {
+      running = !document.hidden;
+      if(running){ last = 0; raf = requestAnimationFrame(loop); }
+      else cancelAnimationFrame(raf);
+    });
+    raf = requestAnimationFrame(loop);
+  })();
+
+  /* ============================================================
+     2. ONGLETS DES MODES
+     ============================================================ */
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  function selectTab(btn, focus){
+    tabs.forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'tp-' + btn.dataset.tab);
+    });
+    if(focus) btn.focus();
+  }
+  tabs.forEach((b, i) => {
+    b.tabIndex = b.classList.contains('active') ? 0 : -1;
+    b.addEventListener('click', () => selectTab(b, false));
+    b.addEventListener('keydown', e => {
+      let j = null;
+      if(e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % tabs.length;
+      else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + tabs.length) % tabs.length;
+      else if(e.key === 'Home') j = 0;
+      else if(e.key === 'End') j = tabs.length - 1;
+      if(j !== null){ e.preventDefault(); selectTab(tabs[j], true); }
+    });
+  });
+
+  /* ============================================================
+     3. REPÈRES DE L'INTERFACE
+     ============================================================ */
+  const pinEls = Array.from(document.querySelectorAll('[data-pin]'));
+  function setPin(n){
+    const key = String(n);
+    pinEls.forEach(el => el.classList.toggle('active', el.dataset.pin === key));
+  }
+  pinEls.forEach(el => {
+    el.addEventListener('click', () => setPin(el.dataset.pin));
+    el.addEventListener('mouseenter', () => {
+      if(el.classList.contains('pin')) setPin(el.dataset.pin);
+    });
+  });
+
+  /* ============================================================
+     4. SOMMAIRE : lien actif au défilement
+     ============================================================ */
+  (function spy(){
+    const links = Array.from(document.querySelectorAll('.topnav a[href^="#"]'));
+    const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    if(!secs.length) return;
+    let ticking = false;
+    function update(){
+      const y = window.scrollY + 150;
+      let cur = null;
+      secs.forEach(s => { if(s.offsetTop <= y) cur = s.id; });
+      links.forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + cur));
+      ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+      if(!ticking){ ticking = true; requestAnimationFrame(update); }
+    }, {passive: true});
+    update();
+  })();
+
+  /* ============================================================
+     5. BANC D'ESSAI — même moteur d'analyse que KeyGuard
+     ============================================================ */
+  const SETS = {
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    digit: "0123456789",
+    sym:   "!@#$%^&*()-_=+[]{};:'\",.?/\\|`~<>"
+  };
+  const COMMON = ["password","123456","12345678","qwerty","azerty","admin","letmein","welcome",
+    "iloveyou","monkey","dragon","master","football","baseball","superman","batman","sunshine",
+    "princess","shadow","michael","jordan","secret","trustno1","hello","freedom","whatever",
+    "starwars","pokemon","minecraft","login","abc123","passw0rd","motdepasse","bonjour",
+    "soleil","maison","chien","chaton","argent","famille","soleil2020","nsi","keyguard","root"];
+  const EMBEDDED = ["love","dragon","master","monkey","football","secret","soleil","bonjour","maison",
+    "chaton","chien","argent","famille","admin","letmein","superman","pokemon","minecraft","shadow",
+    "princess","freedom","starwars","password","keyguard","clef","motdepasse"];
+  const ROWS = ["azertyuiop","qsdfghjklm","wxcvbn","qwertyuiop","asdfghjkl","zxcvbn","1234567890","!@#$%^&*()"];
+  const LEET = {"@":"a","4":"a","0":"o","1":"l","!":"i","3":"e","7":"t","5":"s","$":"s","8":"b","€":"e"};
+  const EXP_ATK = {
+    online: {speed: 1e2,  label: "En ligne (formulaire)"},
+    gpu:    {speed: 1e12, label: "GPU hors ligne (MD5 non salé)"},
+    bcrypt: {speed: 1e4,  label: "bcrypt (coût 12 + sel)"}
+  };
+  const CRACK_LG = Math.log10(31557600); // 1 an en secondes
+  const SET_NAMES = {lower: "minuscules", upper: "majuscules", digit: "chiffres", sym: "symboles"};
+  const SEV_ORDER = {critique: 0, eleve: 1, modere: 2, faible: 3};
+  let expModel = "gpu";
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]));
+  const fr = (v, d = 1) => Number(v).toFixed(d).replace(".", ",");
+  const sciFromLog10 = lg => {
+    if(!isFinite(lg)) return "∞";
+    const exp = Math.floor(lg);
+    const man = Math.pow(10, lg - exp);
+    return man.toFixed(2).replace(".", ",") + " × 10<sup>" + exp + "</sup>";
+  };
+  const fmtInt = n => Math.round(n).toLocaleString("fr-FR");
+  function humanTime(lg){
+    if(lg < -6) return "instantané (< 1 µs)";
+    const s = Math.pow(10, lg);
+    if(s < 1) return (s * 1000).toFixed(2).replace(".", ",") + " ms";
+    if(s < 60) return s.toFixed(2).replace(".", ",") + " s";
+    if(s < 3600) return (s / 60).toFixed(1).replace(".", ",") + " minutes";
+    if(s < 86400) return (s / 3600).toFixed(1).replace(".", ",") + " heures";
+    if(s < 2592000) return (s / 86400).toFixed(1).replace(".", ",") + " jours";
+    const years = s / 31557600;
+    if(years < 1) return (s / 2592000).toFixed(1).replace(".", ",") + " mois";
+    if(years < 1e3) return fmtInt(years) + (years < 2 ? " année" : " années");
+    if(years < 1e6) return fmtInt(years / 1e3) + " milliers d'années";
+    if(years < 1e9) return fmtInt(years / 1e6) + " millions d'années";
+    if(years < 1.38e10) return fmtInt(years / 1e9) + " milliards d'années";
+    if(years < 1e12) return "≈ l'âge de l'univers (13,8 milliards d'années)";
+    return "10^" + Math.floor(Math.log10(years)) + " années — bien après la fin de l'univers";
+  }
+  const plainTime = lg => humanTime(lg).replace(/<sup>(.*?)<\/sup>/g, "^$1");
+
+  function analyzeExp(pw, atkKey){
+    const present = [];
+    for(const k in SETS) if([...pw].some(c => SETS[k].includes(c))) present.push(k);
+    const B = present.reduce((sum, k) => sum + SETS[k].length, 0) || 1;
+    const L = pw.length;
+    const bits = L * Math.log2(B);
+    const log10Space = L * Math.log10(B);
+    const speed = EXP_ATK[atkKey].speed;
+    const log10Time = log10Space - Math.log10(speed) - 0.30103;
+    const issues = [];
+    const add = (sev, title, detail, fix, pen) => issues.push({sev, title, detail, fix, pen});
+
+    /* dictionnaire / mots connus (avec normalisation leetspeak) */
+    const norm = [...pw.toLowerCase()].map(c => LEET[c] || c).join("");
+    const commonExact = COMMON.find(c => norm === c) || null;
+    const commonIn = commonExact || COMMON.find(c => norm.includes(c)) || null;
+    if(commonExact)
+      add("critique", "Mot de passe de dictionnaire",
+          `« ${commonExact} » figure dans les listes de mots de passe les plus connues (rockyou, etc.). Un attaquant l'essaie en premier, en quelques millisecondes.`,
+          "N'utilisez jamais un mot courant, même transformé (@ pour a, 0 pour o) : la substitution est connue des outils.", 40);
+    else if(commonIn)
+      add("eleve", "Mot de passe connu embarqué",
+          `« ${commonIn} » est un mot de passe répandu intégré au vôtre : les attaques par règles (majuscule en début, chiffres ajoutés) le retrouvent rapidement.`,
+          "N'intégrez jamais un mot de passe connu, même réarrangé : les moteurs comme Hashcat appliquent des milliers de règles de transformation.", 18);
+
+    const wordHit = EMBEDDED.find(w => norm.includes(w));
+    if(wordHit && !commonIn)
+      add("eleve", "Mot courant embarqué",
+          `Le radical « ${wordHit} » est présent dans le mot de passe : il réduit fortement l'espace réel à explorer (attaques par dictionnaire composé).`,
+          "Remplacez le mot par une phrase de passe de 4 mots ou plus, sans lien avec votre vie personnelle.", 18);
+
+    /* longueur */
+    if(L < 8) add("critique", "Longueur insuffisante",
+        `L = ${L} caractères : l'espace B^L est trop petit pour résister à une attaque hors ligne.`,
+        "Visez au moins 12 caractères, idéalement 16 ou plus.", 35);
+    else if(L < 10) add("eleve", "Longueur faible",
+        `L = ${L} caractères : même avec un alphabet complet, l'espace reste limité.`,
+        "Allongez le mot de passe : chaque caractère ajouté multiplie l'espace par B.", 18);
+    else if(L < 12) add("modere", "Longueur correcte mais perfectible", `L = ${L} caractères.`,
+        "Passez à 12-16 caractères pour franchir le cap des ~80 bits d'entropie.", 9);
+    else if(L < 16) add("faible", "Longueur correcte",
+        `L = ${L} caractères : base saine, mais la marge peut être meilleure.`,
+        "Ajoutez quelques caractères pour atteindre 128 bits d'entropie.", 4);
+
+    /* diversité d'alphabet */
+    if(present.length === 1)
+      add("critique", "Alphabet unique",
+          `Tous les caractères viennent d'un seul jeu (${present[0]}) : B = ${B}. L'entropie par caractère est faible (log₂(${B}) = ${fr(Math.log2(B), 1)} bits).`,
+          "Mélangez au moins 3 catégories : minuscules, majuscules, chiffres, symboles.", 35);
+    else if(present.length === 2)
+      add("modere", "Alphabet limité", `Seules 2 catégories sur 4 sont utilisées (B = ${B}).`,
+          "Ajoutez une 3ᵉ catégorie de caractères pour augmenter B, donc l'entropie.", 9);
+
+    /* séquences / répétitions */
+    let seq = null, rep = null;
+    for(let i = 0; i < L - 2; i++){
+      const a = pw.charCodeAt(i), b = pw.charCodeAt(i + 1), c = pw.charCodeAt(i + 2);
+      if(b === a + 1 && c === b + 1) seq = pw.substr(i, 3);
+      if(b === a - 1 && c === b - 1) seq = pw.substr(i, 3);
+      if(a === b && b === c) rep = pw.substr(i, 3);
+    }
+    if(seq) add("eleve", "Séquence détectée",
+        `« ${seq} » est une suite prévisible (alphabétique, numérique ou inverse) : un générateur d'attaques la produit automatiquement.`,
+        "Cassez les suites : ne placez jamais 3 caractères consécutifs dans le même ordre.", 18);
+    if(rep) add("modere", "Répétition de caractères", `« ${rep} » est répété 3 fois ou plus.`,
+        "Évitez les répétitions : elles réduisent l'entropie réelle.", 9);
+
+    /* promenades clavier */
+    const lowerN = pw.toLowerCase();
+    let walkMatch = null;
+    outer:
+    for(const r of ROWS){
+      for(const v of [r, r.split("").reverse().join("")]){
+        for(let i = 0; i <= v.length - 4; i++){
+          const w = v.substr(i, 4);
+          const idx = lowerN.indexOf(w);
+          if(idx >= 0){ walkMatch = pw.substr(idx, 4); break outer; }
+        }
+      }
+    }
+    if(walkMatch) add("eleve", "Promenade clavier",
+        `« ${walkMatch} » suit le tracé du clavier : l'espace de recherche s'effondre face à ce motif.`,
+        "Ne tapez pas au doigt tendu sur une ligne de clavier (azerty, qsdf…).", 18);
+
+    /* dates / années */
+    const year = pw.match(/(19|20)\d{2}/);
+    if(year) add("eleve", "Année détectée",
+        `« ${year[0]} » : les années (naissance, création…) sont devinées par les attaques parcimonieuses.`,
+        "N'inscrivez aucune date dans le mot de passe.", 18);
+    const date = pw.match(/\d{2}[\/\-.]\d{2}[\/\-.]\d{2,4}/);
+    if(date) add("critique", "Date détectée",
+        `« ${date[0]} » est lisible comme une date : cible immédiate pour une attaque ciblée.`,
+        "Supprimez toute date : elles sont les premières essayées lors d'un doxxing.", 35);
+
+    /* entropie brute */
+    if(bits < 40) add("critique", "Entropie très faible",
+        `E = ${fr(bits, 1)} bits : l'espace tient dans une fraction de seconde.`,
+        "Objectif minimal : 60 bits pour un compte personnel, 80+ pour sensible.", 0);
+    else if(bits < 60) add("eleve", "Entropie faible", `E = ${fr(bits, 1)} bits.`,
+        "Atteignez au moins 60-80 bits en augmentant B et L.", 0);
+
+    /* score */
+    let score = Math.min(100, Math.round(bits / 128 * 100));
+    issues.forEach(i => score -= i.pen);
+    if(commonExact) score = Math.min(score, 8);
+    score = Math.max(0, Math.min(100, score));
+
+    let verdict, grade, cls;
+    if(score >= 85){ verdict = "SÉCURISÉ"; grade = "EXCELLENT"; cls = "var(--accent)"; }
+    else if(score >= 70){ verdict = "SOLIDE"; grade = "BON"; cls = "var(--accent)"; }
+    else if(score >= 50){ verdict = "MOYEN"; grade = "MOYEN"; cls = "var(--warn)"; }
+    else if(score >= 30){ verdict = "FAIBLE"; grade = "CRITIQUE"; cls = "var(--danger)"; }
+    else { verdict = "FAILLE CRITIQUE"; grade = "DANGEREUX"; cls = "var(--danger)"; }
+
+    return {pw, L, B, present, bits, log10Space, log10Time, speed, issues, score, verdict, grade, cls};
+  }
+
+  /* éléments du banc d'essai */
+  const expPw = document.getElementById("expPw");
+  const expArc = document.getElementById("expArc");
+  const expScore = document.getElementById("expScore");
+  const expVerdict = document.getElementById("expVerdict");
+  const expGrade = document.getElementById("expGrade");
+  const expSub = document.getElementById("expSub");
+  const expOutcome = document.getElementById("expOutcome");
+  const expLB = document.getElementById("expLB");
+  const expSets = document.getElementById("expSets");
+  const expBits = document.getElementById("expBits");
+  const expSpace = document.getElementById("expSpace");
+  const expTime = document.getElementById("expTime");
+  const expTimeLog = document.getElementById("expTimeLog");
+  const expIssues = document.getElementById("expIssues");
+  const expToggle = document.getElementById("expToggle");
+  const ARC_LEN = 326.73;
+
+  function syncPresets(){
+    document.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.pw === expPw.value));
+  }
+
+  function expEmpty(){
+    expArc.style.stroke = "#1d3040";
+    expArc.style.strokeDashoffset = ARC_LEN;
+    expScore.textContent = "–";
+    expVerdict.textContent = "EN ATTENTE";
+    expVerdict.style.color = "var(--muted)";
+    expGrade.textContent = "GRADE : —";
+    expGrade.style.color = "var(--muted)";
+    expGrade.style.borderColor = "var(--line)";
+    expSub.textContent = "Tapez un mot de passe pour lancer l'audit.";
+    expOutcome.className = "exp-outcome";
+    expOutcome.textContent = "En attente d'un mot de passe…";
+    expLB.textContent = "L = — · B = —";
+    expSets.textContent = "—";
+    expBits.textContent = "— bits";
+    expSpace.textContent = "—";
+    expTime.textContent = "—";
+    expTimeLog.textContent = "—";
+    expIssues.innerHTML = `<div class="issue ok-issue">
+      <div class="ih"><span class="it">Aucun mot de passe à auditer</span><span class="sev faible">idle</span></div>
+      <div class="id">Tapez un mot de passe ou choisissez un exemple pour afficher le rapport d'audit.</div>
+    </div>`;
+  }
+
+  function renderExplorer(){
+    const pw = expPw.value;
+    if(!pw){ expEmpty(); return; }
+
+    const a = analyzeExp(pw, expModel);
+    const cracked = a.log10Time < CRACK_LG;
+    const modelLabel = EXP_ATK[expModel].label;
+
+    /* jauge + verdict */
+    expArc.style.stroke = a.cls;
+    expArc.style.strokeDashoffset = (ARC_LEN * (1 - a.score / 100)).toFixed(2);
+    expScore.textContent = a.score;
+    expVerdict.textContent = a.verdict;
+    expVerdict.style.color = a.cls;
+    expGrade.textContent = "GRADE : " + a.grade;
+    expGrade.style.color = a.cls;
+    expGrade.style.borderColor = a.cls;
+    expSub.textContent = `${a.issues.length} anomalie(s) · entropie ${fr(a.bits, 1)} bits · temps de craquage ${plainTime(a.log10Time)}`;
+
+    /* issue de l'attaque */
+    expOutcome.className = "exp-outcome " + (cracked ? "cracked" : "resist");
+    expOutcome.innerHTML = cracked
+      ? `💀 <b>CRACKÉ</b> en ≈ ${plainTime(a.log10Time)} — 10<sup>${fr(a.log10Time, 2)}</sup> s, sous le seuil d'un an (31 557 600 s). Modèle : ${esc(modelLabel)}.`
+      : `🛡 <b>RÉSISTE</b> — ≈ ${plainTime(a.log10Time)} (10<sup>${fr(a.log10Time, 2)}</sup> s), au-delà du seuil d'un an. Modèle : ${esc(modelLabel)}.`;
+
+    /* panneau maths */
+    expLB.textContent = `L = ${a.L} · B = ${a.B}`;
+    expSets.textContent = a.present.length ? a.present.map(k => SET_NAMES[k]).join(" + ") : "aucun caractère";
+    expBits.textContent = `${fr(a.bits, 1)} bits`;
+    expSpace.innerHTML = "≈ " + sciFromLog10(a.log10Space);
+    expTime.innerHTML = humanTime(a.log10Time);
+    expTimeLog.innerHTML = `log₁₀(t) ≈ ${fr(a.log10Time, 2)} → t ≈ 10<sup>${fr(a.log10Time, 2)}</sup> s`;
+
+    /* rapport : anomalies triées par sévérité */
+    if(!a.issues.length){
+      expIssues.innerHTML = `<div class="issue ok-issue">
+        <div class="ih"><span class="it">Aucune anomalie détectée</span><span class="sev faible">clean</span></div>
+        <div class="id">Longueur, diversité des caractères et motifs prévisibles : tout est au vert pour ce mot de passe.</div>
+      </div>`;
+    } else {
+      const list = a.issues.slice().sort((x, y) => SEV_ORDER[x.sev] - SEV_ORDER[y.sev]);
+      expIssues.innerHTML = list.map(i => `
+        <div class="issue ${i.sev}">
+          <div class="ih"><span class="it">${esc(i.title)}</span><span class="sev ${i.sev}">${i.sev}</span></div>
+          <div class="id">${esc(i.detail)}</div>
+          ${i.fix ? `<div class="fix">${esc(i.fix)}</div>` : ""}
+        </div>`).join("");
+    }
+  }
+
+  expPw.addEventListener("input", () => { syncPresets(); renderExplorer(); });
+
+  document.querySelectorAll(".preset").forEach(b => b.addEventListener("click", () => {
+    expPw.value = b.dataset.pw;
+    syncPresets();
+    renderExplorer();
+  }));
+
+  document.querySelectorAll(".model-btn").forEach(b => b.addEventListener("click", () => {
+    expModel = b.dataset.model;
+    document.querySelectorAll(".model-btn").forEach(x => {
+      const on = x === b;
+      x.classList.toggle("active", on);
+      x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    renderExplorer();
+  }));
+
+  expToggle.addEventListener("click", () => {
+    const hidden = expPw.type === "password";
+    expPw.type = hidden ? "text" : "password";
+    expToggle.textContent = hidden ? "👁" : "🙈";
+    expToggle.setAttribute("aria-pressed", hidden ? "false" : "true");
+    expToggle.setAttribute("aria-label", hidden ? "Masquer le mot de passe" : "Afficher le mot de passe");
+  });
+
+  renderExplorer();
+})();
+</script>
+</body>
+</html>

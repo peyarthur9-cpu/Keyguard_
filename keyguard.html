@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyGuard — Simulateur d'audit de robustesse des mots de passe</title>
+<style>
+  :root{
+    --bg:#05070a;
+    --panel:#0a0f14;
+    --panel2:#0d141b;
+    --line:#16232e;
+    --accent:#00ff9c;
+    --accent-dim:#00b872;
+    --cyan:#00d4ff;
+    --danger:#ff3b5c;
+    --warn:#ffb020;
+    --text:#c9d6e0;
+    --muted:#5f7484;
+    --mono:'Consolas','Courier New',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+  #matrix{position:fixed;inset:0;z-index:0;opacity:.13;pointer-events:none}
+  .scanlines{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay;
+  }
+  .app{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:18px 22px 40px}
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    border:1px solid var(--line);background:linear-gradient(180deg,rgba(0,255,156,.05),rgba(0,0,0,0));
+    padding:14px 20px;border-radius:10px;margin-bottom:20px;
+  }
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .mark{
+    width:42px;height:42px;border:2px solid var(--accent);border-radius:8px;
+    display:grid;place-items:center;font-family:var(--mono);font-weight:bold;color:var(--accent);
+    box-shadow:0 0 18px rgba(0,255,156,.35),inset 0 0 12px rgba(0,255,156,.15);
+    font-size:20px;
+  }
+  .logo h1{
+    font-family:var(--mono);font-size:26px;letter-spacing:3px;color:#eafff5;
+    text-shadow:0 0 14px rgba(0,255,156,.5);
+  }
+  .logo h1 span{color:var(--accent)}
+  .logo .sub{font-size:11px;letter-spacing:2.4px;color:var(--muted);text-transform:uppercase}
+  .hdr-stats{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+  .stat{
+    border:1px solid var(--line);background:var(--panel);border-radius:8px;
+    padding:8px 14px;min-width:118px;
+  }
+  .stat .k{font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+  .stat .v{font-family:var(--mono);font-size:19px;color:var(--accent);margin-top:2px}
+  .icon-btn{
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:8px;padding:9px 12px;cursor:pointer;font-size:14px;transition:.15s;
+  }
+  .icon-btn:hover{color:var(--accent);border-color:var(--accent-dim)}
+
+  /* ---------- COMMON ---------- */
+  .panel{
+    border:1px solid var(--line);background:var(--panel);border-radius:10px;
+    padding:16px 18px;position:relative;
+  }
+  .panel::before{
+    content:'';position:absolute;top:-1px;left:16px;width:44px;height:2px;background:var(--accent);
+    box-shadow:0 0 10px var(--accent);
+  }
+  .panel h3{
+    font-family:var(--mono);font-size:12px;letter-spacing:2.4px;text-transform:uppercase;
+    color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .btn{
+    font-family:var(--mono);letter-spacing:1.6px;text-transform:uppercase;font-size:13px;
+    padding:12px 22px;border-radius:8px;cursor:pointer;border:1px solid var(--accent-dim);
+    background:rgba(0,255,156,.08);color:var(--accent);transition:.15s;
+  }
+  .btn:hover{background:rgba(0,255,156,.2);box-shadow:0 0 18px rgba(0,255,156,.3)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+  .btn.ghost{border-color:var(--line);background:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--muted);box-shadow:none}
+  .btn.cyan{border-color:#0093b8;background:rgba(0,212,255,.08);color:var(--cyan)}
+  .btn.cyan:hover{background:rgba(0,212,255,.2);box-shadow:0 0 18px rgba(0,212,255,.3)}
+  .hidden{display:none!important}
+
+  /* ---------- HOME ---------- */
+  .hero{
+    text-align:center;padding:52px 20px 40px;position:relative;
+  }
+  .hero .tag{
+    font-family:var(--mono);font-size:12px;letter-spacing:5px;color:var(--accent);
+    text-transform:uppercase;margin-bottom:14px;
+  }
+  .hero h2{
+    font-family:var(--mono);font-size:clamp(38px,7vw,74px);letter-spacing:10px;color:#eafff5;
+    text-shadow:0 0 30px rgba(0,255,156,.45);
+  }
+  .hero h2 span{color:var(--accent)}
+  .hero p{max-width:720px;margin:18px auto 0;color:var(--muted);line-height:1.7;font-size:15px}
+  .hero .caret{color:var(--accent);animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-top:10px}
+  .mode-card{
+    border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:22px;
+    cursor:pointer;transition:.18s;position:relative;overflow:hidden;
+  }
+  .mode-card:hover{border-color:var(--accent-dim);transform:translateY(-4px);box-shadow:0 12px 34px rgba(0,0,0,.6)}
+  .mode-card.sel{border-color:var(--accent);box-shadow:0 0 26px rgba(0,255,156,.22)}
+  .mode-card .badge{
+    font-family:var(--mono);font-size:10px;letter-spacing:2px;padding:4px 9px;border-radius:4px;
+    border:1px solid var(--line);color:var(--cyan);text-transform:uppercase;
+  }
+  .mode-card h4{font-family:var(--mono);font-size:19px;color:#eafff5;margin:14px 0 8px;letter-spacing:1px}
+  .mode-card p{font-size:13.5px;color:var(--muted);line-height:1.65}
+  .mode-card .num{
+    position:absolute;right:14px;top:8px;font-family:var(--mono);font-size:52px;
+    color:rgba(255,255,255,.04);font-weight:bold;
+  }
+
+  .briefing{
+    margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;
+  }
+  .brief-item{border-left:2px solid var(--accent-dim);padding:6px 14px}
+  .brief-item b{font-family:var(--mono);color:var(--accent);font-size:12.5px;letter-spacing:1.4px;display:block;margin-bottom:5px}
+  .brief-item span b{display:inline;font-family:inherit;font-size:inherit;letter-spacing:0;margin:0;color:var(--text)}
+  .brief-item span{font-size:13px;color:var(--muted);line-height:1.6}
+
+  .launch-zone{
+    margin-top:26px;border:1px dashed var(--line);border-radius:12px;padding:24px;
+    background:linear-gradient(180deg,rgba(0,255,156,.04),transparent);
+    display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap;justify-content:center;
+  }
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field label{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+  select,input[type=text],input[type=password]{
+    background:#060a0e;border:1px solid var(--line);color:var(--text);border-radius:8px;
+    padding:11px 13px;font-family:var(--mono);font-size:14px;min-width:230px;outline:none;
+  }
+  select:focus,input:focus{border-color:var(--accent-dim);box-shadow:0 0 12px rgba(0,255,156,.2)}
+  .custom-pw-row{display:none;gap:10px;align-items:center;flex-wrap:wrap}
+  .custom-pw-row.on{display:flex}
+
+  /* ---------- AUDIT LAYOUT ---------- */
+  .audit-grid{
+    display:grid;grid-template-columns:340px 1fr 360px;gap:16px;align-items:start;
+  }
+  @media(max-width:1180px){.audit-grid{grid-template-columns:1fr}}
+
+  .pw-display{
+    font-family:var(--mono);font-size:19px;letter-spacing:1.5px;color:var(--cyan);
+    background:#060a0e;border:1px solid var(--line);border-radius:8px;padding:14px;
+    word-break:break-all;min-height:56px;line-height:1.5;
+    text-shadow:0 0 10px rgba(0,212,255,.35);
+  }
+  .pw-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .mini{
+    font-family:var(--mono);font-size:11px;letter-spacing:1.2px;padding:7px 11px;border-radius:6px;
+    border:1px solid var(--line);background:#060a0e;color:var(--muted);cursor:pointer;transition:.15s;
+  }
+  .mini:hover{color:var(--accent);border-color:var(--accent-dim)}
+
+  .meta-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .chip{
+    font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:5px;
+    border:1px solid var(--line);background:#060a0e;color:var(--muted);
+  }
+  .chip b{color:var(--text)}
+  .chip.on{border-color:var(--accent-dim);color:var(--accent)}
+
+  .formula{
+    background:#060a0e;border:1px solid var(--line);border-radius:8px;padding:13px 14px;margin-top:10px;
+  }
+  .formula .f-lab{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:7px}
+  .formula .f-math{font-family:var(--mono);font-size:15.5px;color:#eafff5;word-break:break-word}
+  .formula .f-math em{color:var(--accent);font-style:normal}
+  .formula .f-math i{color:var(--cyan);font-style:normal}
+  .formula .f-note{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+
+  /* console */
+  .console{
+    background:#04070a;border:1px solid var(--line);border-radius:8px;height:300px;
+    overflow-y:auto;padding:14px;font-family:var(--mono);font-size:12.7px;line-height:1.75;
+  }
+  .console .ln{white-space:pre-wrap;word-break:break-all}
+  .console .t{color:#33475a}
+  .console .ok{color:var(--accent)}
+  .console .err{color:var(--danger)}
+  .console .warn{color:var(--warn)}
+  .console .info{color:var(--cyan)}
+  .console .dim{color:var(--muted)}
+
+  .atk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .atk-stat{background:#060a0e;border:1px solid var(--line);border-radius:8px;padding:11px 13px}
+  .atk-stat .k{font-size:9.5px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+  .atk-stat .v{font-family:var(--mono);font-size:17px;color:var(--cyan);margin-top:4px;word-break:break-all}
+  .atk-stat .v.green{color:var(--accent)}
+  .atk-stat .v.red{color:var(--danger)}
+
+  .progress-wrap{margin-top:14px}
+  .progress-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:7px}
+  .bar{height:16px;background:#060a0e;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+  .bar .fill{
+    height:100%;width:0%;border-radius:7px;
+    background:repeating-linear-gradient(45deg,var(--accent) 0 8px,var(--accent-dim) 8px 16px);
+    box-shadow:0 0 16px rgba(0,255,156,.5);transition:width .12s linear;
+  }
+  .bar .fill.fail{background:repeating-linear-gradient(45deg,var(--danger) 0 8px,#a41d33 8px 16px);box-shadow:0 0 16px rgba(255,59,92,.5)}
+  .bar .fill.stall{background:repeating-linear-gradient(45deg,var(--warn) 0 8px,#a8730a 8px 16px);box-shadow:0 0 16px rgba(255,176,32,.4)}
+
+  /* score */
+  .score-box{display:flex;align-items:center;gap:18px}
+  .gauge{position:relative;width:118px;height:118px;flex-shrink:0}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .val{
+    position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);
+    font-size:30px;color:#eafff5;text-shadow:0 0 14px rgba(0,255,156,.5);
+  }
+  .gauge .val small{font-size:13px;color:var(--muted)}
+  .verdict{font-family:var(--mono);font-size:19px;letter-spacing:2px;font-weight:bold}
+  .verdict-sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.55}
+  .grade-chip{
+    display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:2px;
+    padding:5px 10px;border-radius:5px;margin-top:9px;border:1px solid;
+  }
+
+  .issue{
+    border:1px solid var(--line);border-left-width:3px;border-radius:7px;background:#060a0e;
+    padding:11px 13px;margin-bottom:9px;
+  }
+  .issue .ih{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .issue .it{font-family:var(--mono);font-size:13px;color:#eafff5}
+  .issue .sev{font-family:var(--mono);font-size:9.5px;letter-spacing:1.4px;padding:3px 7px;border-radius:4px;text-transform:uppercase}
+  .issue .id{font-size:12.3px;color:var(--muted);margin-top:6px;line-height:1.55}
+  .issue .fix{font-size:12.3px;color:var(--accent-dim);margin-top:7px;line-height:1.55}
+  .issue .fix::before{content:'↳ CORRECTIF : ';font-family:var(--mono);font-size:10.5px;letter-spacing:1px;color:var(--accent)}
+  .sev.critique{background:rgba(255,59,92,.14);color:var(--danger);border:1px solid rgba(255,59,92,.5)}
+  .sev.eleve{background:rgba(255,176,32,.14);color:var(--warn);border:1px solid rgba(255,176,32,.5)}
+  .sev.modere{background:rgba(0,212,255,.12);color:var(--cyan);border:1px solid rgba(0,212,255,.45)}
+  .sev.faible{background:rgba(0,255,156,.1);color:var(--accent);border:1px solid rgba(0,255,156,.4)}
+  .issue.ok-issue{border-left-color:var(--accent)}
+  .issue.critique{border-left-color:var(--danger)}
+  .issue.eleve{border-left-color:var(--warn)}
+  .issue.modere{border-left-color:var(--cyan)}
+  .issue.faible{border-left-color:var(--accent-dim)}
+  .scroll-y{max-height:430px;overflow-y:auto}
+
+  /* correction bar */
+  .correct-bar{
+    margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+    border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    background:linear-gradient(90deg,rgba(0,212,255,.05),transparent);
+  }
+  .correct-bar .lbl{font-family:var(--mono);font-size:12px;letter-spacing:1.6px;color:var(--cyan);text-transform:uppercase}
+  .correct-bar input{flex:1;min-width:260px}
+  .mission{
+    font-family:var(--mono);font-size:12.5px;color:var(--warn);border:1px dashed rgba(255,176,32,.45);
+    padding:8px 13px;border-radius:7px;background:rgba(255,176,32,.06);
+  }
+
+  /* journal */
+  .journal table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.3px}
+  .journal th{
+    text-align:left;color:var(--muted);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;
+    padding:7px 8px;border-bottom:1px solid var(--line);
+  }
+  .journal td{padding:8px;border-bottom:1px solid rgba(22,35,46,.6);color:var(--text)}
+  .journal tr:last-child td{border-bottom:none}
+  .journal .pw{color:var(--cyan);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .s-high{color:var(--accent)}.s-mid{color:var(--warn)}.s-low{color:var(--danger)}
+
+  /* toast + fx */
+  #toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(260%);
+    background:#060a0e;border:1px solid var(--accent);color:var(--accent);
+    font-family:var(--mono);font-size:13.5px;letter-spacing:1.2px;padding:14px 26px;border-radius:9px;
+    box-shadow:0 0 30px rgba(0,255,156,.35);z-index:50;transition:transform .3s cubic-bezier(.2,1.4,.4,1), opacity .25s;
+    max-width:90vw;text-align:center;opacity:0;pointer-events:none;
+  }
+  #toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+  #toast.bad{border-color:var(--danger);color:var(--danger);box-shadow:0 0 30px rgba(255,59,92,.35)}
+  .flash{animation:flash .5s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 rgba(0,255,156,0)}50%{box-shadow:0 0 46px rgba(0,255,156,.55)}100%{box-shadow:0 0 0 rgba(0,255,156,0)}}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+
+  /* ---------- STEPS (fil conducteur) ---------- */
+  .steps{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .step{
+    flex:1;min-width:190px;display:flex;align-items:center;gap:10px;
+    border:1px solid var(--line);background:var(--panel);border-radius:9px;
+    padding:11px 14px;font-family:var(--mono);font-size:12.5px;color:var(--muted);
+    letter-spacing:.6px;transition:.2s;
+  }
+  .step b{
+    width:24px;height:24px;border-radius:6px;display:grid;place-items:center;
+    background:#060a0e;border:1px solid var(--line);color:var(--muted);font-size:12px;flex-shrink:0;
+  }
+  .step.done{color:var(--accent-dim);border-color:rgba(0,255,156,.35)}
+  .step.done b{background:rgba(0,255,156,.15);border-color:var(--accent-dim);color:var(--accent)}
+  .step.active{
+    color:#eafff5;border-color:var(--accent);
+    box-shadow:0 0 18px rgba(0,255,156,.25);background:rgba(0,255,156,.06);
+  }
+  .step.active b{background:var(--accent);color:#04120c;border-color:var(--accent);font-weight:bold}
+
+  /* ---------- GUIDE MODAL ---------- */
+  .guide-body h4{
+    font-family:var(--mono);font-size:13.5px;letter-spacing:2px;color:var(--accent);
+    margin:20px 0 8px;text-transform:uppercase;
+  }
+  .guide-body h4:first-child{margin-top:4px}
+  .guide-body p, .guide-body li{font-size:14px;line-height:1.75;color:var(--text)}
+  .guide-body ol, .guide-body ul{padding-left:20px}
+  .guide-body li{margin-bottom:6px}
+  .guide-body b{color:#eafff5}
+  .guide-body .hl{color:var(--cyan);font-family:var(--mono)}
+  .guide-body .good{color:var(--accent)}
+  .guide-body .bad{color:var(--danger)}
+  .guide-body .box{
+    background:#060a0e;border:1px solid var(--line);border-left:3px solid var(--cyan);
+    border-radius:7px;padding:12px 14px;margin:10px 0;font-size:13.5px;line-height:1.7;color:var(--muted);
+  }
+  .guide-body .box b{color:var(--accent)}
+
+  /* ---------- OBJECTIFS ---------- */
+  .obj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  .obj{
+    border:1px solid var(--line);background:#060a0e;border-radius:8px;padding:12px 14px;
+    display:flex;gap:12px;align-items:flex-start;transition:.25s;
+  }
+  .obj .ico{font-size:17px;line-height:1.3;filter:grayscale(1);opacity:.5}
+  .obj .ot{font-family:var(--mono);font-size:12.5px;color:var(--text)}
+  .obj .od{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .obj .pts{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .obj.done{border-color:rgba(0,255,156,.45);background:rgba(0,255,156,.05)}
+  .obj.done .ico{filter:none;opacity:1}
+  .obj.done .ot{color:var(--accent)}
+  .obj.done .pts{color:var(--accent)}
+  .obj.done .od{color:var(--accent-dim)}
+
+  /* ---------- CONTRAT ---------- */
+  .contract-bar{
+    border:1px solid rgba(0,212,255,.4);border-radius:10px;padding:15px 18px;margin-bottom:16px;
+    background:linear-gradient(90deg,rgba(0,212,255,.08),transparent);display:none;
+  }
+  .contract-bar.on{display:block}
+  .contract-bar .ct{font-family:var(--mono);font-size:13.5px;letter-spacing:2.4px;color:var(--cyan);text-transform:uppercase}
+  .contract-bar .cc{font-size:14px;color:var(--text);margin-top:8px;line-height:1.65}
+  .contract-bar .co{font-family:var(--mono);font-size:12.5px;color:var(--warn);margin-top:9px;line-height:1.6}
+  .contract-bar .co.ok{color:var(--accent)}
+  .contract-bar .actions{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+
+  /* ---------- PRÉDICTION ---------- */
+  .predict{
+    border:1px solid rgba(255,176,32,.45);background:rgba(255,176,32,.05);
+    border-radius:10px;padding:16px 18px;margin-bottom:16px;display:none;
+  }
+  .predict.on{display:block}
+  .predict h4{font-family:var(--mono);font-size:13px;letter-spacing:2.2px;color:var(--warn);text-transform:uppercase;margin-bottom:12px}
+  .predict .pwt{
+    font-family:var(--mono);font-size:26px;letter-spacing:3px;color:#eafff5;background:#060a0e;
+    border:1px dashed rgba(255,176,32,.5);border-radius:9px;padding:16px;text-align:center;
+    word-break:break-all;text-shadow:0 0 16px rgba(255,255,255,.3);
+  }
+  .predict .row{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;margin-top:14px}
+  .predict .choice{
+    flex:1;min-width:210px;padding:15px 14px;border-radius:9px;cursor:pointer;
+    font-family:var(--mono);font-size:14.5px;letter-spacing:1.4px;text-transform:uppercase;
+    background:#060a0e;border:1px solid var(--line);color:var(--muted);transition:.15s;
+  }
+  .predict .choice:hover{transform:translateY(-3px);color:var(--text)}
+  .predict .choice.sel[data-v="crack"]{border-color:var(--danger);color:var(--danger);background:rgba(255,59,92,.12);box-shadow:0 0 18px rgba(255,59,92,.3)}
+  .predict .choice.sel[data-v="resist"]{border-color:var(--accent);color:var(--accent);background:rgba(0,255,156,.1);box-shadow:0 0 18px rgba(0,255,156,.3)}
+  .predict .scoreguess{display:flex;flex-direction:column;gap:7px;min-width:250px;flex:1}
+  .predict .scoreguess .gl{font-family:var(--mono);font-size:11px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+  .predict .scoreguess .gv{color:var(--accent);font-size:15px}
+  .predict input[type=range]{width:100%;accent-color:var(--accent);height:6px}
+  .predict .go{align-self:center}
+
+  footer{
+    margin-top:30px;text-align:center;font-family:var(--mono);font-size:11.5px;color:#33475a;
+    letter-spacing:1.6px;line-height:1.9;
+  }
+  footer b{color:var(--accent-dim)}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<div class="scanlines"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="mark">KG</div>
+      <div>
+        <h1>KEY<span>GUARD</span></h1>
+        <div class="sub">Password Audit Simulator · v1.0</div>
+      </div>
+    </div>
+    <div class="hdr-stats">
+      <div class="stat"><div class="k">Score total</div><div class="v" id="totalScore">0</div></div>
+      <div class="stat"><div class="k">Audits</div><div class="v" id="auditCount">0</div></div>
+      <div class="stat"><div class="k">Grade</div><div class="v" id="rankName">Recrue</div></div>
+      <button class="icon-btn" id="homeBtn" title="Retour à l'accueil">⌂ ACCUEIL</button>
+      <button class="icon-btn" id="muteBtn" title="Son">🔊</button>
+      <button class="icon-btn" id="rulesBtn" title="Comment jouer">📖 AIDE</button>
+    </div>
+  </header>
+
+  <!-- ============ ÉCRAN ACCUEIL ============ -->
+  <section id="home">
+    <div class="hero">
+      <div class="tag">// Serious game · Cybersécurité éthique</div>
+      <h2>KEY<span>GUARD</span><span class="caret">_</span></h2>
+      <p>
+        Vous êtes auditeur en sécurité. Évaluez la résistance de mots de passe face à des
+        simulations d'attaques réelles, comprenez l'impact mathématique de la longueur et de
+        l'entropie (<b style="color:var(--accent)">B<sup>L</sup></b> et <b style="color:var(--cyan)">log<sub>2</sub>(N)</b>),
+        puis corrigez les failles trouvées pour sécuriser les comptes.
+      </p>
+    </div>
+
+    <div class="modes">
+      <div class="mode-card sel" data-mode="lab">
+        <div class="num">01</div>
+        <div class="badge">Casse · illimité</div>
+        <h4>🧪 LABORATOIRE</h4>
+        <p>Le jeu <b>cache un code secret</b> : retrouvez-le en tapant vos essais. Chaque faute répond
+           « X bien placés » et dévoile un <b>indice</b>. Une fois craqué, le rapport d'audit complet
+           explique pourquoi il tenait — ou pas.</p>
+      </div>
+      <div class="mode-card" data-mode="predict">
+        <div class="num">02</div>
+        <div class="badge">Défi de intuition</div>
+        <h4>🔮 PRÉDICTION</h4>
+        <p>Un mot de passe vous est proposé. <b>Devinez AVANT l'attaque</b> s'il sera
+           <b style="color:var(--danger)">CRACKÉ</b> ou <b style="color:var(--accent)">RÉSISTE</b>
+           et estimez son score : l'attaque vérifie. Points selon votre justesse.</p>
+      </div>
+      <div class="mode-card" data-mode="contract">
+        <div class="num">03</div>
+        <div class="badge">Progression · <span id="contractProgress">0/5</span></div>
+        <h4>📜 CONTRATS D'AUDIT</h4>
+        <p>Cinq scénarios réels déblocables : mot de passe d'un stagiaire, WiFi de l'entreprise,
+           compte admin… Testez-le, corrigez les failles et atteignez la cible pour débloquer le suivant.</p>
+      </div>
+    </div>
+
+    <div class="briefing">
+      <div class="brief-item"><b>1 · CHOISIR</b><span>Sélectionnez un mode ci-dessus, le <b style="color:var(--text)">modèle d'attaque</b> et le <b style="color:var(--text)">niveau</b>, puis cliquez sur ▶ COMMENCER.</span></div>
+      <div class="brief-item"><b>2 · JOUER</b><span>Panneau central : en 🧪 laboratoire, <b style="color:var(--text)">vos essais</b> avec les indices ; en 🔮 prédiction et 📜 contrats, la <b style="color:var(--text)">simulation d'attaque</b> en direct — issue <b style="color:var(--danger)">CRACKÉ</b> ou <b style="color:var(--accent)">RÉSISTE</b>.</span></div>
+      <div class="brief-item"><b>3 · COMPRENDRE</b><span>Panneau droit : score /100, <b style="color:var(--text)">failles + correctifs</b> (ou les indices du code). Panneau gauche : les maths B<sup>L</sup> et log<sub>2</sub>(N) qui justifient le score.</span></div>
+      <div class="brief-item"><b>4 · PROGRESSER</b><span>Zone du bas : <b style="color:var(--text)">🧪 votre essai</b> (laboratoire), votre proposition (prédiction) ou la <b style="color:var(--text)">correction</b> (contrats). Débloquez les <b style="color:var(--text)">objectifs</b> ci-dessous.</span></div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3>🎯 Objectifs — chaque débloqué rapporte des points</h3>
+      <div class="obj-grid" id="objGrid"></div>
+    </div>
+
+    <div class="launch-zone">
+      <div class="field">
+        <label>Modèle d'attaque</label>
+        <select id="atkModel">
+          <option value="online">En ligne (login) — 10² essais/s</option>
+          <option value="gpu" selected>Hors ligne GPU (MD5/rainbow) — 10¹² h/s</option>
+          <option value="bcrypt">Hors ligne robuste (bcrypt) — 10⁴ h/s</option>
+        </select>
+      </div>
+      <div class="field" id="diffField" style="display:none">
+        <label id="diffLabel">Niveau du mot de passe proposé</label>
+        <select id="difficulty">
+          <option value="easy">Novice — 8 car. alnum</option>
+          <option value="medium" selected>Intermédiaire — 10 car. alnum maj</option>
+          <option value="hard">Avancé — 13 car. jeu complet</option>
+          <option value="expert">Expert — 18 car. jeu complet</option>
+          <option value="chaos">Chaos — configuration aléatoire</option>
+        </select>
+      </div>
+      <button class="btn" id="launchBtn">▶ Commencer</button>
+      <button class="btn ghost" id="howtoBtn">📖 Comment jouer</button>
+    </div>
+  </section>
+
+  <!-- ============ ÉCRAN AUDIT ============ -->
+  <section id="audit" class="hidden">
+    <div class="steps" id="steps">
+      <div class="step active" data-s="1"><b>1</b> Observe l'attaque en direct</div>
+      <div class="step" data-s="2"><b>2</b> Lis le rapport &amp; les failles</div>
+      <div class="step" data-s="3"><b>3</b> Corrige sous la simulation</div>
+      <div class="step" data-s="4"><b>4</b> Atteins 70/100 pour valider</div>
+    </div>
+
+    <!-- BRIEF DE CONTRAT -->
+    <div class="contract-bar" id="contractBar">
+      <div class="ct" id="contractTitle">—</div>
+      <div class="cc" id="contractCtx">—</div>
+      <div class="co" id="contractObj">—</div>
+      <div class="actions">
+        <button class="btn cyan hidden" id="nextContractBtn">Contrat suivant →</button>
+        <button class="btn ghost" id="abandonContractBtn">Abandonner le contrat</button>
+      </div>
+    </div>
+
+    <!-- BRIEF LABORATOIRE -->
+    <div class="contract-bar" id="labBar">
+      <div class="ct">🎯 Code caché — retrouvez-le en un minimum d'essais</div>
+      <div class="cc"><b>Comment jouer :</b>
+        ① le panneau de gauche affiche <b>L</b> (longueur) et <b>B</b> (alphabet) du code secret →
+        ② tapez une proposition dans <b>🧪 VOTRE ESSAI</b> sous la console et cliquez ESSAYER →
+        ③ le jeu répond <b>« X caractères bien placés »</b> et dévoile un <b>indice</b> →
+        ④ code trouvé = <b>rapport d'audit complet</b> : vous voyez pourquoi il était (in)solide, puis vous rejouez.</div>
+      <div class="co" id="labStatus">Essais : 0 · indices : 0</div>
+    </div>
+
+    <!-- PRÉDICTION -->
+    <div class="predict" id="predictPanel">
+      <h4>🔮 Prédiction — formulez-la AVANT de lancer l'attaque</h4>
+      <div class="pwt" id="predictPw">—</div>
+      <div class="row">
+        <button class="choice" data-v="crack" id="predCrack">💀 Il sera CRACKÉ</button>
+        <button class="choice" data-v="resist" id="predResist">🛡 Il va RÉSISTE</button>
+        <div class="scoreguess">
+          <div class="gl"><span>Score estimé</span><span class="gv"><span id="guessVal">50</span>/100</span></div>
+          <input type="range" id="guessRange" min="0" max="100" value="50">
+        </div>
+        <button class="btn cyan go" id="predLaunch">▶ Lancer l'attaque</button>
+      </div>
+    </div>
+
+    <div class="audit-grid">
+
+      <!-- COLONNE GAUCHE : cible + math -->
+      <div class="panel" id="targetPanel">
+        <h3>Cible auditée</h3>
+        <div class="pw-display" id="pwDisplay">••••••••</div>
+        <div class="pw-tools">
+          <button class="mini" id="maskBtn">👁 MASQUER</button>
+          <button class="mini" id="copyBtn">⧉ COPIER</button>
+          <button class="mini" id="rerollBtn">⟳ NOUVELLE CIBLE</button>
+        </div>
+        <div class="meta-row" id="metaRow"></div>
+
+        <div class="formula">
+          <div class="f-lab">Espace de recherche — B<sup>L</sup></div>
+          <div class="f-math" id="fSpace">—</div>
+          <div class="f-note">B = taille de l'alphabet (jeu de caractères), L = longueur du mot de passe.</div>
+        </div>
+        <div class="formula">
+          <div class="f-lab">Entropie — log<sub>2</sub>(N)</div>
+          <div class="f-math" id="fEntropy">—</div>
+          <div class="f-note">Nombre de bits nécessaires pour parcourir l'espace : plus l'entropie est élevée, plus l'attaque est coûteuse.</div>
+        </div>
+        <div class="formula">
+          <div class="f-lab">Temps de craquage estimé</div>
+          <div class="f-math" id="fTime">—</div>
+          <div class="f-note" id="fTimeNote">—</div>
+        </div>
+      </div>
+
+      <!-- COLONNE CENTRE : attaque -->
+      <div class="panel">
+        <h3>Simulation d'attaque — force brute</h3>
+        <div class="console" id="console"></div>
+
+        <div class="atk-stats">
+          <div class="atk-stat"><div class="k">Débit de l'attaquant</div><div class="v" id="atkSpeed">—</div></div>
+          <div class="atk-stat"><div class="k">Essais effectués</div><div class="v" id="atkTries">0</div></div>
+          <div class="atk-stat"><div class="k">Temps écoulé</div><div class="v" id="atkElapsed">0,0 s</div></div>
+          <div class="atk-stat"><div class="k">Issue de l'attaque</div><div class="v" id="atkOutcome">EN COURS…</div></div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span>PROGRESSION DE L'ATTAQUE</span>
+            <span id="progLabel">0 %</span>
+          </div>
+          <div class="bar"><div class="fill" id="progFill"></div></div>
+        </div>
+
+        <div class="correct-bar">
+          <span class="lbl" id="fixLabel">🔧 Correction</span>
+          <input type="text" id="fixPw" placeholder="Proposez un mot de passe corrigé…" autocomplete="off" spellcheck="false">
+          <button class="btn cyan" id="fixBtn">Auditer la correction</button>
+          <button class="btn ghost" id="backBtn">← Menu</button>
+          <div class="mission hidden" id="missionChip">—</div>
+        </div>
+      </div>
+
+      <!-- COLONNE DROITE : score + failles -->
+      <div class="panel">
+        <h3>Rapport d'audit</h3>
+        <div class="score-box">
+          <div class="gauge">
+            <svg width="118" height="118">
+              <circle cx="59" cy="59" r="50" stroke="#16232e" stroke-width="10" fill="none"/>
+              <circle id="gaugeArc" cx="59" cy="59" r="50" stroke="#00ff9c" stroke-width="10"
+                      fill="none" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/>
+            </svg>
+            <div class="val"><span id="scoreVal">0</span><small>/100</small></div>
+          </div>
+          <div>
+            <div class="verdict" id="verdict">EN ATTENTE</div>
+            <div class="grade-chip" id="gradeChip">—</div>
+            <div class="verdict-sub" id="verdictSub">Lancez un audit pour obtenir le rapport.</div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+        <div class="scroll-y" id="issuesBox">
+          <div class="issue ok-issue">
+            <div class="ih"><span class="it">Aucun rapport</span><span class="sev faible">idle</span></div>
+            <div class="id">En attente d'une cible à auditer.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="panel journal" style="margin-top:16px">
+      <h3>Journal de session</h3>
+      <table>
+        <thead><tr><th>Heure</th><th>Cible</th><th>Alphabet B</th><th>Longueur</th><th>Entropie</th><th>Score</th><th>Verdict</th></tr></thead>
+        <tbody id="journalBody">
+          <tr><td colspan="7" style="color:var(--muted)">— aucune entrée —</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    KEYGUARD · <b>Simulateur d'audit de robustesse des mots de passe</b> · Projet NSI<br>
+    Formules : espace de recherche <b>B<sup>L</sup></b> — entropie <b>log<sub>2</sub>(N) = L × log<sub>2</sub>(B)</b> · Usage pédagogique et éthique uniquement
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<!-- MODAL RÈGLES -->
+<div id="rulesModal" class="hidden" style="position:fixed;inset:0;background:rgba(3,5,8,.86);z-index:60;display:grid;place-items:center;padding:20px">
+  <div class="panel" style="max-width:760px;width:100%;max-height:88vh;overflow:auto">
+    <h3>📖 Comment jouer — le guide</h3>
+    <div class="guide-body">
+
+      <h4>🎯 L'objectif</h4>
+      <p>Tu es <b>auditeur en cybersécurité</b>. <b>C'est toi qui tests les mots de passe</b> pour savoir
+         s'ils sont <b>assez robustes</b> : tu en proposes, tu lances l'attaque, tu lis le rapport, puis tu
+         corriges. Gagne des points en relevant les <b>objectifs</b> et les <b>contrats</b> pour monter de grade
+         (<b>Recrue → Analyste → Pentester → Expert Sécurité → KeyGuard Master</b>).</p>
+
+      <h4>Étape 1 — Choisis comment tester (écran d'accueil)</h4>
+      <ol>
+        <li><span class="hl">🧪 LABORATOIRE</span> — le jeu <b>cache un code secret</b> : c'est à toi de le
+            <b>craquer</b>. Tu connais sa longueur <span class="hl">L</span> et son alphabet
+            <span class="hl">B</span>, tu proposes un essai, le jeu répond <b>« X bien placés »</b> puis
+            dévoile un <b>indice</b>. Code trouvé → <b>rapport d'audit complet</b> (score, entropie,
+            failles) → bouton <b>NOUVEAU CODE</b> pour rejouer.</li>
+        <li><span class="hl">🔮 PRÉDICTION</span> — un mot de passe t'est proposé : tu dois
+            <b>deviner AVANT l'attaque</b> s'il sera <span class="bad">CRACKÉ</span> ou
+            <span class="good">RÉSISTE</span> et estimer son score. L'attaque vérifie ta prédiction
+            (points selon ta justesse).</li>
+        <li><span class="hl">📜 CONTRATS D'AUDIT</span> — 5 scénarios réels déblocables un par un
+            (stagiaire, WiFi, compte admin…), chacun avec une <b>cible de score à atteindre</b>.</li>
+        <li><b>Choisis le modèle d'attaque</b> : plus il est puissant, plus le mot de passe doit être solide
+            (GPU = 10¹² essais/s, le plus dur). Clique <span class="good">▶ COMMENCER</span>.</li>
+      </ol>
+
+      <h4>Étape 2 — Regarde l'attaque (panneau central)</h4>
+      <p>Un cracker simule une <b>force brute</b> en direct : débit, compteur d'essais, candidats testés,
+         temps écoulé. <b>Tu n'as rien à faire</b>, c'est le film de l'attaque. La cible est
+         <b>masquée</b> : le cracker doit la retrouver lui-même, <b>caractère par caractère</b>.
+         Deux issues possibles :</p>
+      <ul>
+        <li><span class="bad">CRACKÉ</span> → le mot de passe est tombé : il est révélé en entier par l'attaque.</li>
+        <li><span class="good">RÉSISTE</span> → l'attaquant abandonne : la cible reste masquée,
+            clique sur <span class="hl">👁 RÉVÉLER</span> pour la consulter.</li>
+      </ul>
+
+      <h4>Étape 3 — Lis le rapport (panneau droit) — LE PLUS IMPORTANT</h4>
+      <ul>
+        <li><b>Score /100</b> et verdict : la robustesse globale.</li>
+        <li><b>La liste des failles</b> : chacune affiche sa sévérité et un
+            <span class="good">↳ CORRECTIF</span> qui te dit <b>exactement quoi changer</b>.</li>
+        <li><b>Panneau gauche</b> : les maths qui justifient le score — espace de recherche
+            <span class="hl">B<sup>L</sup></span> et entropie <span class="hl">log<sub>2</sub>(N) = L × log<sub>2</sub>(B)</span>,
+            plus le temps de craquage estimé.</li>
+      </ul>
+      <div class="box">💡 <b>Exemple :</b> le rapport affiche « Longueur insuffisante → visez au moins 12 caractères »
+        et « Alphabet unique → mélangez minuscules, majuscules, chiffres, symboles ».
+        En appliquant <b>tous les correctifs d'un seul coup</b>, un score passe souvent de 10 à 90.</div>
+
+      <h4>Étape 4 — Joue (zone du bas, sous la console)</h4>
+      <ol>
+        <li><b>🧪 Laboratoire</b> : tape ton <b>essai de code</b> et clique ESSAYER — « X bien placés » +
+            un nouvel indice à chaque faute. Code trouvé → rapport complet → <b>NOUVEAU CODE</b> pour rejouer.</li>
+        <li><b>🔮 Prédiction</b> : choisis <span class="bad">CRACKÉ</span> ou <span class="good">RÉSISTE</span>,
+            estime le score, puis clique <span class="hl">▶ LANCER L'ATTAQUE</span> : le jeu vérifie.</li>
+        <li><b>📜 Contrats</b> : tape la <b>correction</b> et clique <span class="hl">AUDITER</span> —
+            atteins la <b>cible affichée</b> en haut → <span class="good">✔ CONTRAT VALIDÉ</span>
+            (+50 points, contrat suivant débloqué).</li>
+      </ol>
+
+      <h4>💰 Comment gagner des points</h4>
+      <ul>
+        <li>Points = <b>score du rapport</b> à chaque amélioration (jamais de farm : seul le progrès compte).</li>
+        <li><b>🔮 Prédiction</b> : +30 si tu devines CRACKÉ/RÉSISTE, +20 si ton score estimé est
+            proche du réel.</li>
+        <li><b>📜 Contrat</b> : +50 par scénario validé.</li>
+        <li><b>🎯 Objectifs</b> : la liste sur l'accueil rapporte +10 à +60 chacun (auditer, corriger,
+            résister aux 3 modèles, 3 bonnes prédictions, tous les contrats…).</li>
+        <li>Le <b>journal de session</b> en bas garde l'historique de tes audits, et ta
+            <b>progression est sauvegardée</b> dans le navigateur.</li>
+      </ul>
+
+      <h4>⚠ Note d'éthique</h4>
+      <p>KeyGuard est un outil <b>pédagogique</b> : n'auditez que des mots de passe dont vous avez le droit
+         de tester la robustesse. Le but est de <b>corriger</b> les failles, pas d'exploiter.</p>
+    </div>
+    <div style="text-align:right;margin-top:18px"><button class="btn" id="closeRules">Compris — c'est parti !</button></div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   KEYGUARD — moteur du jeu
+   ================================================================ */
+const SETS = {
+  lower: "abcdefghijklmnopqrstuvwxyz",
+  upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  digit: "0123456789",
+  sym:   "!@#$%^&*()-_=+[]{};:'\",.?/\\|`~<>"
+};
+const COMMON = ["password","123456","12345678","qwerty","azerty","admin","letmein","welcome",
+  "iloveyou","monkey","dragon","master","football","baseball","superman","batman","sunshine",
+  "princess","shadow","michael","jordan","secret","trustno1","hello","freedom","whatever",
+  "starwars","pokemon","minecraft","login","abc123","passw0rd","motdepasse","bonjour",
+  "soleil","maison","chien","chaton","argent","famille","soleil2020","nsi","keyguard","root"];
+const EMBEDDED = ["love","dragon","master","monkey","football","secret","soleil","bonjour","maison",
+  "chaton","chien","argent","famille","admin","letmein","superman","pokemon","minecraft","shadow",
+  "princess","freedom","starwars","password","keyguard","clef","motdepasse"];
+const ROWS = ["azertyuiop","qsdfghjklm","wxcvbn","qwertyuiop","asdfghjkl","zxcvbn","1234567890","!@#$%^&*()"];
+const LEET = {"@":"a","4":"a","0":"o","1":"l","!":"i","3":"e","7":"t","5":"s","$":"s","8":"b","€":"e"};
+
+const ATK = {
+  online: {name:"En ligne (login)", speed:1e2, hash:"HTTPS/POST — rate-limit", note:"100 essais/s : le serveur limite les tentatives."},
+  gpu:    {name:"Hors ligne GPU", speed:1e12, hash:"MD5 non salé + rainbow tables", note:"10¹² h/s : cartes GPU sur hash faible."},
+  bcrypt: {name:"Hors ligne robuste", speed:1e4, hash:"bcrypt cost 12 + sel", note:"10⁴ h/s : fonction de hachage lente + sel."}
+};
+const DIFF = {
+  easy:  {len:8,  sets:["lower","digit"], label:"Novice"},
+  medium:{len:10, sets:["lower","upper","digit"], label:"Intermédiaire"},
+  hard:  {len:13, sets:["lower","upper","digit","sym"], label:"Avancé"},
+  expert:{len:18, sets:["lower","upper","digit","sym"], label:"Expert"},
+  chaos: {len:null, sets:null, label:"Chaos"}
+};
+
+/* ---------------- état ---------------- */
+const S = {
+  play:"lab", atk:"gpu", diff:"medium",
+  password:"", masked:false, reveal:null, attacking:false, analysis:null,
+  bestScore:0, contractIdx:-1, contractDone:[], pred:null,
+  target:null, tries:0, hints:[], hintShown:0, labDone:false,
+  total:0, audits:0, journal:[], anim:null, audio:null, muted:false
+};
+/* objectifs du jeu (test = fonction sur les drapeaux) */
+const FLAGS = {audits:0, cracked:false, resisted:false, perfect:false, fixedFast:false,
+               models:{online:false,gpu:false,bcrypt:false}, predWins:0, contracts:0, handCracks:0};
+
+const CONTRACTS = [
+  {name:"Contrat 01 — Le stagiaire",
+   ctx:"Un stagiaire vient de créer son compte sur le serveur interne. Son mot de passe a été intercepté en clair dans un fichier de configuration : il doit être audité et corrigé avant sa mise en production.",
+   pw:"soleil2024", target:70},
+  {name:"Contrat 02 — Le WiFi de l'entreprise",
+   ctx:"Le mot de passe du réseau WiFi de la PME a fuité sur un forum. Mesurez la résistance réelle face à une attaque hors ligne, puis proposez un remplacement sûr.",
+   pw:"bienvenue2023!", target:70},
+  {name:"Contrat 03 — Le compte administrateur",
+   ctx:"Un compte admin a été retrouvé dans un dump de base de données (hash MD5 non salé). Déterminez si le mot de passe d'origine tient face au débit d'une ferme de GPU.",
+   pw:"Admin!2021", target:70},
+  {name:"Contrat 04 — Le mot de passe du dirigeant",
+   ctx:"Le dirigeant utilise le même « mot de passe personnel » depuis 8 ans. L'audit doit convaincre la direction de le remplacer : montrez l'impact mathématique (B^L, entropie) puis corrigez.",
+   pw:"MonMotDePasse2024!", target:70},
+  {name:"Contrat 05 — Le serveur de production",
+   ctx:"Contrat final : le mot de passe du service account de production doit résister à une attaque GPU. Atteignez un score d'excellence pour certifier l'infrastructure.",
+   pw:"zK9$mQ2#vLp!Rt7@", target:85}
+];
+
+const OBJECTIVES = [
+  {id:"first",    ico:"🎯", t:"Premier audit",              d:"Lancez votre premier audit de mot de passe",        pts:10, test:f=>f.audits>=1},
+  {id:"crack",    ico:"💀", t:"Victime de force brute",     d:"Faites craquer un mot de passe",                    pts:20, test:f=>f.cracked},
+  {id:"resist",   ico:"🛡", t:"Mur de sécurité",            d:"Faites résister un mot de passe à l'attaque",       pts:20, test:f=>f.resisted},
+  {id:"perfect",  ico:"💯", t:"Sans faille — 100/100",      d:"Atteignez le score maximal",                        pts:30, test:f=>f.perfect},
+  {id:"fix",      ico:"🔧", t:"Réparateur",                 d:"Passez de <30 à ≥70 en une seule correction",       pts:30, test:f=>f.fixedFast},
+  {id:"hand",     ico:"🧪", t:"Casseur de codes",           d:"Retrouvez un code caché du mode laboratoire",       pts:30, test:f=>f.handCracks>=1},
+  {id:"models",   ico:"⚡", t:"Triple résistance",          d:"Faites résister un mot de passe aux 3 modèles d'attaque", pts:40, test:f=>Object.values(f.models).every(v=>v)},
+  {id:"pred",     ico:"🔮", t:"Voyant",                     d:"Faites 3 bonnes prédictions d'attaque",             pts:40, test:f=>f.predWins>=3},
+  {id:"contracts",ico:"📜", t:"Auditeur certifié",          d:"Terminez tous les contrats d'audit",                pts:60, test:f=>f.contracts>=CONTRACTS.length}
+];
+
+/* ---------------- utilitaires ---------------- */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+const rnd = n => Math.floor(Math.random()*n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+function toast(msg, bad=false){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = bad ? "on bad" : "on";
+  clearTimeout(t._h);
+  t._h = setTimeout(()=> t.className = "", 3200);
+}
+function ensureAudio(){
+  try{
+    if(!S.audio) S.audio = new (window.AudioContext||window.webkitAudioContext)();
+    if(S.audio.state === "suspended") S.audio.resume();
+    return S.audio;
+  }catch(e){ return null; }
+}
+function beep(freq=520, dur=.07, type="square", vol=.05, delay=0){
+  if(S.muted) return;
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  try{
+    const t0 = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(Math.max(vol,0.0002), t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }catch(e){}
+}
+/* clic mécanique discret (machine à écrire du cracker) */
+let _lastTick = 0;
+function tick(){
+  if(S.muted) return;
+  const now = performance.now();
+  if(now - _lastTick < 90) return;
+  _lastTick = now;
+  beep(1400 + rnd(500), 0.018, "square", 0.012);
+}
+/* formatage français d'un nombre en notation scientifique à partir de log10 */
+function sciFromLog10(lg){
+  if(!isFinite(lg)) return "∞";
+  const exp = Math.floor(lg);
+  const man = Math.pow(10, lg-exp);
+  return man.toFixed(2).replace(".",",") + " × 10<sup>" + exp + "</sup>";
+}
+function fmtInt(n){
+  return Math.round(n).toLocaleString("fr-FR");
+}
+/* temps humain à partir de log10(secondes) */
+function humanTime(lg){
+  if(lg < -6) return "instantané (< 1 µs)";
+  const s = Math.pow(10, lg);
+  if(s < 1) return (s*1000).toFixed(2).replace(".",",") + " ms";
+  if(s < 60) return s.toFixed(2).replace(".",",") + " s";
+  if(s < 3600) return (s/60).toFixed(1).replace(".",",") + " minutes";
+  if(s < 86400) return (s/3600).toFixed(1).replace(".",",") + " heures";
+  if(s < 2592000) return (s/86400).toFixed(1).replace(".",",") + " jours";
+  const years = s/31557600;
+  if(years < 1) return (s/2592000).toFixed(1).replace(".",",") + " mois";
+  if(years < 1e3) return fmtInt(years) + (years<2?" année":" années");
+  if(years < 1e6) return fmtInt(years/1e3) + " milliers d'années";
+  if(years < 1e9) return fmtInt(years/1e6) + " millions d'années";
+  if(years < 1.38e10) return fmtInt(years/1e9) + " milliards d'années";
+  if(years < 1e12) return "≈ l'âge de l'univers (13,8 milliards d'années)";
+  return "10<sup>"+Math.floor(Math.log10(years))+"</sup> années — bien après la fin de l'univers";
+}
+const plainTime = lg => humanTime(lg).replace(/<sup>(.*?)<\/sup>/g,"^$1");
+function rankOf(total){
+  if(total >= 2000) return "KeyGuard Master";
+  if(total >= 1200) return "Expert Sécurité";
+  if(total >= 700)  return "Pentester";
+  if(total >= 300)  return "Analyste";
+  return "Recrue";
+}
+function scoreClass(v){ return v>=70?"s-high":v>=40?"s-mid":"s-low"; }
+
+/* ---------------- génération ---------------- */
+function generatePassword(){
+  const d = DIFF[S.diff];
+  let sets, len;
+  if(S.diff === "chaos"){
+    const all = Object.keys(SETS);
+    sets = all.filter(()=> Math.random() < .55);
+    if(!sets.length) sets = ["lower"];
+    len = 5 + rnd(14);
+  }else{
+    sets = d.sets.slice(); len = d.len;
+  }
+  let alphabet = sets.map(k=>SETS[k]).join("");
+  let pw = "";
+  for(let i=0;i<len;i++) pw += alphabet[rnd(alphabet.length)];
+  if(sets.includes("upper") && Math.random()<.6)
+    pw = pw[0].toUpperCase() + pw.slice(1);
+  return pw;
+}
+
+/* ---------------- analyse ---------------- */
+function analyze(pw){
+  const present = [];
+  for(const k in SETS) if([...pw].some(c => SETS[k].includes(c))) present.push(k);
+  const B = present.reduce((a,k)=> a + SETS[k].length, 0) || 1;
+  const L = pw.length;
+  const bits = L * Math.log2(B);
+  const log10Space = L * Math.log10(B);
+  const speed = ATK[S.atk].speed;
+  const log10Time = log10Space - Math.log10(speed) - 0.30103; // /2 : moyenne
+
+  const issues = [];
+  const add = (sev,title,detail,fix,pen)=> issues.push({sev,title,detail,fix,pen});
+
+  // --- dictionnaire / mots courants ---
+  const norm = [...pw.toLowerCase()].map(c=> LEET[c]||c).join("");
+  const commonExact = COMMON.find(c => norm === c);
+  const commonIn = commonExact || COMMON.find(c => norm.includes(c));
+  if(commonExact)
+    add("critique","Mot de passe de dictionnaire",
+        `« ${commonExact} » figure dans les listes de mots de passe les plus connues (rockyou, etc.). Un attaquant l'essaie en premier, en quelques millisecondes.`,
+        "N'utilisez jamais un mot courant, même transformé (@ pour a, 0 pour o) : la substitution est connue des outils.", 40);
+  else if(commonIn)
+    add("eleve","Mot de passe connu embarqué",
+        `« ${commonIn} » est un mot de passe répandu intégré au vôtre : les attaques par règles (majuscule en début, chiffres ajoutés) le retrouvent rapidement.`,
+        "N'intégrez jamais un mot de passe connu, même réarrangé : les moteurs comme Hashcat appliquent des milliers de règles de transformation.", 18);
+
+  // --- mots embarqués ---
+  const wordHit = EMBEDDED.find(w => norm.includes(w));
+  if(wordHit && !commonIn)
+    add("eleve","Mot courant embarqué",
+        `Le radical « ${wordHit} » est présent dans le mot de passe : il réduit fortement l'espace réel à explorer (attaques par dictionnaire composé).`,
+        "Remplacez le mot par une phrase de passe de 4 mots ou plus, sans lien avec votre vie personnelle.", 18);
+
+  // --- longueur ---
+  if(L < 8) add("critique","Longueur insuffisante", `L = ${L} caractères : l'espace B^L est trop petit pour résister à une attaque hors ligne.`,
+      "Visez au moins 12 caractères, idéalement 16 ou plus.", 35);
+  else if(L < 10) add("eleve","Longueur faible", `L = ${L} caractères : même avec un alphabet complet, l'espace reste limité.`,
+      "Allongez le mot de passe : chaque caractère ajouté multiplie l'espace par B.", 18);
+  else if(L < 12) add("modere","Longueur correcte mais perfectible", `L = ${L} caractères.`,
+      "Passez à 12-16 caractères pour franchir le cap des ~80 bits d'entropie.", 9);
+  else if(L < 16) add("faible","Longueur correcte", `L = ${L} caractères : base saine, mais la marge peut être meilleure.`,
+      "Ajoutez quelques caractères pour atteindre 128 bits d'entropie.", 4);
+
+  // --- diversité d'alphabet ---
+  if(present.length === 1)
+    add("critique","Alphabet unique",
+        `Tous les caractères viennent d'un seul jeu (${present[0]}) : B = ${B}. L'entropie par caractère est faible (log₂(${B}) = ${Math.log2(B).toFixed(1)} bits).`,
+        "Mélangez au moins 3 catégories : minuscules, majuscules, chiffres, symboles.", 35);
+  else if(present.length === 2)
+    add("modere","Alphabet limité", `Seules 2 catégories sur 4 sont utilisées (B = ${B}).`,
+      "Ajoutez une 3ᵉ catégorie de caractères pour augmenter B, donc l'entropie.", 9);
+
+  // --- séquences / répétitions ---
+  let seq = null, rep = null;
+  for(let i=0;i<L-2;i++){
+    const a=pw.charCodeAt(i), b=pw.charCodeAt(i+1), c=pw.charCodeAt(i+2);
+    if(b===a+1 && c===b+1) seq = pw.substr(i,3);
+    if(b===a-1 && c===b-1) seq = pw.substr(i,3);
+    if(a===b && b===c) rep = pw.substr(i,3);
+  }
+  if(seq) add("eleve","Séquence détectée", `« ${seq} » est une suite prévisible (alphabetique, numérique ou inverse) : un générateur d'attaques la produit automatiquement.`,
+      "Cassez les suites : ne placez jamais 3 caractères consécutifs dans le même ordre.", 18);
+  if(rep) add("modere","Répétition de caractères", `« ${rep} » est répété 3 fois ou plus.`,
+      "Évitez les répétitions : elles réduisent l'entropie réelle.", 9);
+
+  // --- promenades clavier ---
+  const lowerN = pw.toLowerCase();
+  let walkMatch = null;
+  outer:
+  for(const r of ROWS){
+    for(const v of [r, r.split("").reverse().join("")]){
+      for(let i=0;i<=v.length-4;i++){
+        const w = v.substr(i,4);
+        const idx = lowerN.indexOf(w);
+        if(idx >= 0){ walkMatch = pw.substr(idx,4); break outer; }
+      }
+    }
+  }
+  if(walkMatch) add("eleve","Promenade clavier", `« ${walkMatch} » suit le tracé du clavier : l'espace de recherche s'effondre face à ce motif.`,
+      "Ne tapez pas au doigt tendu sur une ligne de clavier (azerty, qsdf…).", 18);
+
+  // --- dates / années ---
+  const year = pw.match(/(19|20)\d{2}/);
+  if(year) add("eleve","Année détectée", `« ${year[0] } » : les années (naissance, création…) sont devinées par les attaques parcimonieuses.`,
+      "N'inscrivez aucune date dans le mot de passe.", 18);
+  const date = pw.match(/\d{2}[\/\-.]\d{2}[\/\-.]\d{2,4}/);
+  if(date) add("critique","Date détectée", `« ${date[0] } » est lisible comme une date : cible immédiate pour une attaque ciblée.`,
+      "Supprimez toute date : elles sont les premières essayées lors d'un doxxing.", 35);
+
+  // --- entropie brute ---
+  if(bits < 40) add("critique","Entropie très faible", `E = ${bits.toFixed(1)} bits : l'espace tient dans une fraction de seconde.`,
+      "Objectif minimal : 60 bits pour un compte personnel, 80+ pour sensible.", 0);
+  else if(bits < 60) add("eleve","Entropie faible", `E = ${bits.toFixed(1)} bits.`,
+      "Atteignez au moins 60-80 bits en augmentant B et L.", 0);
+
+  // --- score ---
+  let score = Math.min(100, Math.round(bits/128*100));
+  issues.forEach(i=> score -= i.pen);
+  if(commonExact) score = Math.min(score, 8);
+  score = clamp(score, 0, 100);
+
+  let verdict, grade, cls;
+  if(score >= 85){ verdict="SÉCURISÉ"; grade="EXCELLENT"; cls="var(--accent)"; }
+  else if(score >= 70){ verdict="SOLIDE"; grade="BON"; cls="var(--accent)"; }
+  else if(score >= 50){ verdict="MOYEN"; grade="MOYEN"; cls="var(--warn)"; }
+  else if(score >= 30){ verdict="FAIBLE"; grade="CRITIQUE"; cls="var(--danger)"; }
+  else { verdict="FAILLE CRITIQUE"; grade="DANGEREUX"; cls="var(--danger)"; }
+
+  return {pw, L, B, present, bits, log10Space, log10Time, speed, issues, score, verdict, grade, cls, commonHit: commonIn};
+}
+
+/* ---------------- affichage ---------------- */
+function targetText(a){
+  if(S.masked) return "•".repeat(a.L);
+  if(S.reveal === null || S.reveal === undefined) return a.pw;
+  const n = clamp(S.reveal, 0, a.L);
+  return a.pw.slice(0, n) + "•".repeat(a.L - n);
+}
+function paintTarget(){
+  const a = S.analysis; if(!a) return;
+  $("pwDisplay").textContent = targetText(a);
+}
+function renderTarget(a){
+  paintTarget();
+  const visible = !S.masked && (S.reveal === null || S.reveal === undefined);
+  $("maskBtn").textContent = visible ? "👁 MASQUER" : "👁 RÉVÉLER";
+  $("maskBtn").disabled = !!S.attacking;
+  $("copyBtn").disabled = false;
+  $("pwDisplay").style.color = "";
+
+  const names = {lower:"a-z", upper:"A-Z", digit:"0-9", sym:"symboles"};
+  $("metaRow").innerHTML =
+    `<span class="chip">L = <b>${a.L}</b></span>` +
+    `<span class="chip">B = <b>${a.B}</b></span>` +
+    a.present.map(k=>`<span class="chip on">${names[k]}</span>`).join("") +
+    `<span class="chip">Modèle : <b>${ATK[S.atk].name}</b></span>`;
+
+  $("fSpace").innerHTML =
+    `B<sup>L</sup> = <em>${a.B}</em><sup>${a.L}</sup> ≈ <i>${sciFromLog10(a.log10Space)}</i> combinaisons`;
+  $("fEntropy").innerHTML =
+    `E = L × log₂(B) = <em>${a.L}</em> × log₂(<em>${a.B}</em>) ≈ <i>${a.bits.toFixed(1)} bits</i>` +
+    `<br><span style="color:var(--muted);font-size:13.5px">log₂(N) = log₂(B<sup>L</sup>) = ${a.bits.toFixed(1)} bits</span>`;
+  // en mode prédiction, le temps de craquage est caché : c'est la réponse !
+  if(S.play === "predict" && S.pred && !S.pred.launched){
+    $("fTime").innerHTML = `<i style="color:var(--warn)">??? — prédisez d'abord, puis lancez l'attaque</i>`;
+    $("fTimeNote").textContent = "Réponse masquée : c'est à vous de deviner.";
+  }else{
+    $("fTime").innerHTML = `t ≈ B<sup>L</sup> / (2 × débit) ≈ <i style="color:${a.log10Time<7?'var(--danger)':'var(--accent)'}">${humanTime(a.log10Time)}</i>`;
+    $("fTimeNote").textContent = ATK[S.atk].note;
+  }
+}
+
+function renderReport(a){
+  // jauge
+  const arc = $("gaugeArc");
+  const target = 314 - 314*(a.score/100);
+  arc.style.transition = "stroke-dashoffset .9s cubic-bezier(.2,.9,.3,1), stroke .3s";
+  arc.style.stroke = a.cls;
+  arc.style.strokeDashoffset = target;
+  animateNumber($("scoreVal"), a.score);
+
+  $("verdict").textContent = a.verdict;
+  $("verdict").style.color = a.cls;
+  const g = $("gradeChip");
+  g.textContent = "GRADE : " + a.grade;
+  g.style.color = a.cls; g.style.borderColor = a.cls;
+  $("verdictSub").textContent =
+    `${a.issues.length} anomalie(s) · entropie ${a.bits.toFixed(1)} bits · temps de craquage ${plainTime(a.log10Time)}`;
+
+  const sevOrder = {critique:0, eleve:1, modere:2, faible:3};
+  const list = a.issues.slice().sort((x,y)=> sevOrder[x.sev]-sevOrder[y.sev]);
+  const box = $("issuesBox");
+  if(!list.length){
+    box.innerHTML = `<div class="issue ok-issue">
+      <div class="ih"><span class="it">Aucune faille détectée</span><span class="sev faible">clean</span></div>
+      <div class="id">Longueur et alphabet corrects, aucune séquence ni mot courant. Résistant aux attaques courantes.</div>
+      <div class="fix">Pour aller plus loin : utilisez un gestionnaire de mots de passe et activez la double authentification.</div>
+    </div>`;
+    return;
+  }
+  box.innerHTML = list.map(i=>`
+    <div class="issue ${i.sev}">
+      <div class="ih"><span class="it">${esc(i.title)}</span><span class="sev ${i.sev}">${i.sev}</span></div>
+      <div class="id">${esc(i.detail)}</div>
+      ${i.fix ? `<div class="fix">${esc(i.fix)}</div>` : ""}
+    </div>`).join("");
+}
+
+function animateNumber(el, to){
+  const from = parseInt(el.textContent) || 0;
+  const ticks = Math.max(1, Math.round(700/30));
+  let tick = 0;
+  const timer = setInterval(()=>{
+    tick++;
+    const p = clamp(tick/ticks,0,1);
+    el.textContent = Math.round(from + (to-from)*(1-Math.pow(1-p,3)));
+    if(p>=1) clearInterval(timer);
+  }, 30);
+}
+
+/* ---------------- console d'attaque ---------------- */
+function logLine(text, cls="dim"){
+  const c = $("console");
+  const d = new Date();
+  const ts = String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
+  const div = document.createElement("div");
+  div.className = "ln";
+  div.innerHTML = `<span class="t">[${ts}]</span> <span class="${cls}">${text}</span>`;
+  c.appendChild(div);
+  while(c.children.length > 120) c.removeChild(c.firstChild);
+  c.scrollTop = c.scrollHeight;
+}
+function randCandidate(a){
+  const alphabet = a.present.map(k=>SETS[k]).join("") || SETS.lower;
+  let s = "";
+  for(let i=0;i<a.L;i++) s += alphabet[rnd(alphabet.length)];
+  return s;
+}
+/* empreinte simulée : l'attaquant ne voit que le hash, jamais le mot de passe */
+function fakeHash(s){
+  let h1 = 0x811c9dc5, h2 = 0x1000193;
+  for(let i=0;i<s.length;i++){
+    h1 = ((h1 ^ s.charCodeAt(i)) * 16777619) >>> 0;
+    h2 = ((h2 + s.charCodeAt(i)*(i+7)) * 2654435761) >>> 0;
+  }
+  return h1.toString(16).padStart(8,"0") + h2.toString(16).padStart(8,"0");
+}
+
+/* ---------------- simulation d'attaque ---------------- */
+function runAttack(a){
+  clearInterval(S.anim);
+  const c = $("console"); c.innerHTML = "";
+  const cracked = a.log10Time < Math.log10(31557600); // < 1 an
+  const dur = cracked ? 6200 : 4600;
+  const t0 = performance.now();
+  let lastLine = 0, lastBeep = 0, lastMilestone = 0;
+
+  // la cible est masquée : l'attaquant doit la retrouver lui-même
+  // (en mode prédiction, le mot de passe reste visible : c'est le sujet du défi)
+  S.attacking = true;
+  S.masked = false;
+  S.reveal = (S.play === "predict") ? null : 0;
+  renderTarget(a);
+
+  logLine(`init KeyGuard-core v1.0 — session d'audit ouverte`, "ok");
+  logLine(`attaquant : ${ATK[S.atk].name} — hachage ${ATK[S.atk].hash}`, "info");
+  logLine(`device : GPU0 · workload 8 · mémoire 4,2 Go`, "dim");
+  logLine(`empreinte cible : ${fakeHash(a.pw)}… — longueur inconnue`, "info");
+  logLine(`débit : ${sciFromLog10(Math.log10(a.speed))} essais/s`, "info");
+  logLine(`espace à explorer : ${sciFromLog10(a.log10Space)} combinaisons`, "dim");
+  logLine(`estimation moyenne : ${humanTime(a.log10Time)}`, "warn");
+  logLine("———————————————————————————————————————", "dim");
+  logLine(cracked ? "démarrage de la force brute…" : "démarrage de la force brute (cible réputée résistante)…", "dim");
+
+  $("atkSpeed").innerHTML = sciFromLog10(Math.log10(a.speed)) + " <span style='font-size:11px;color:var(--muted)'>h/s</span>";
+  $("atkOutcome").textContent = "EN COURS…";
+  $("atkOutcome").className = "v";
+  const fill = $("progFill");
+  fill.className = "fill"; fill.style.width = "0%";
+
+  const maxProg = cracked ? 1 : 0.94;
+
+  S.anim = setInterval(()=>{
+    const el = performance.now() - t0;
+    const p = clamp(el/dur, 0, 1);
+    const eased = 1 - Math.pow(1-p, 2.2);
+    const prog = eased * maxProg;
+
+    // compteur d'essais
+    const lgTries = a.log10Space + Math.log10(Math.max(prog, 1e-12));
+    $("atkTries").innerHTML = prog > 0 ? sciFromLog10(lgTries) : "0";
+    $("atkElapsed").textContent = (el/1000).toFixed(1).replace(".",",") + " s";
+    fill.style.width = (prog*100).toFixed(1) + "%";
+    $("progLabel").textContent = (prog*100).toFixed(1).replace(".",",") + " %";
+
+    // découverte progressive du mot de passe (l'attaquant "creuse" la cible)
+    if(cracked && S.reveal !== null){
+      const rp = clamp((prog - 0.6)/0.4, 0, 1);
+      const rv = Math.floor(rp * a.L);
+      if(rv !== S.reveal){
+        S.reveal = rv;
+        paintTarget();
+        if(rv > 0 && rv - lastMilestone >= Math.max(2, Math.floor(a.L/4))){
+          lastMilestone = rv;
+          logLine(`[crack] segment confirmé : <span class="info">${esc(a.pw.slice(0,rv))}${"•".repeat(a.L-rv)}</span>`, "info");
+          beep(520 + rv*40, .05, "square", .035);
+        }
+      }
+    }
+
+    if(el - lastLine > 420){
+      lastLine = el;
+      const r = Math.random();
+      // après découverte d'un segment, l'attaquant teste des candidats partageant ce préfixe
+      const cand = esc(a.pw.slice(0, S.reveal || 0) + randCandidate(a).slice(S.reveal || 0));
+      if(r < .45) logLine(`essai → ${esc(cand)}  <span style="color:#33475a">hash</span> ${esc(randCandidate(a).slice(0,10))}…  <span class="err">échec</span>`, "dim");
+      else if(r < .65) logLine(`batch de ${fmtInt(Math.pow(10, 6+rnd(4)))} candidats testés — aucun match`, "dim");
+      else if(r < .8) logLine(`progression : ${sciFromLog10(lgTries)} combinaisons explorées`, "info");
+      else if(r < .9) logLine(`collision de hachage vérifiée… <span class="err">non trouvée</span>`, "dim");
+      else logLine(`rainbow table chargée — 94 % mémoire GPU`, "warn");
+      tick();
+    }
+    if(el - lastBeep > 500){ lastBeep = el; beep(180 + rnd(60), .03, "square", .025); }
+
+    if(p >= 1){ clearInterval(S.anim); finishAttack(a, cracked); }
+  }, 60);
+}
+
+function finishAttack(a, cracked){
+  const fill = $("progFill");
+  S.attacking = false;
+  if(cracked){
+    S.reveal = null;               // mot de passe retrouvé : affiché en entier
+    renderTarget(a);
+    fill.className = "fill fail"; fill.style.width = "100%";
+    $("progLabel").textContent = "100 %";
+    $("atkOutcome").textContent = "CRACKÉ ✔";
+    $("atkOutcome").className = "v red";
+    logLine("———————————————————————————————————————", "dim");
+    logLine(`✔ HASH COLLISION — mot de passe retrouvé en ${plainTime(a.log10Time)} :`, "err");
+    logLine(`   <span class="err" style="font-size:16px;letter-spacing:2px">${esc(a.pw)}</span>`, "err");
+    logLine("faille exploitée : l'espace B^L était trop petit pour le débit de l'attaquant.", "err");
+    beep(160,.5,"sawtooth",.06);
+    setTimeout(()=>beep(220,.35,"sawtooth",.05), 120);
+    $("targetPanel").classList.add("shake");
+    setTimeout(()=> $("targetPanel").classList.remove("shake"), 450);
+  }else{
+    S.reveal = (S.play === "predict") ? null : 0; S.masked = false; // non retrouvé : reste masqué
+    renderTarget(a);
+    fill.className = "fill stall"; fill.style.width = "94%";
+    $("progLabel").textContent = "atteint la limite du budget";
+    $("atkOutcome").textContent = "RÉSISTE ✔";
+    $("atkOutcome").className = "v green";
+    logLine("———————————————————————————————————————", "dim");
+    logLine(`✘ ATTAQUE INTERROMPUE — temps requis ${plainTime(a.log10Time)} > budget de l'attaquant`, "ok");
+    logLine("verdict : le mot de passe résiste à cette modélisation d'attaque.", "ok");
+    logLine(`cible non retrouvée — masquée. Clique sur 👁 RÉVÉLER pour la consulter.`, "warn");
+    beep(760,.16,"sine",.06); setTimeout(()=>beep(980,.2,"sine",.06),140);
+    $("targetPanel").classList.add("flash");
+    setTimeout(()=> $("targetPanel").classList.remove("flash"), 550);
+  }
+}
+
+/* ---------------- journal + progression ---------------- */
+function pushJournal(a){
+  S.journal.unshift({
+    h: new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),
+    pw: a.pw, B: a.B, L: a.L, bits: a.bits, score: a.score, verdict: a.verdict
+  });
+  S.journal = S.journal.slice(0,8);
+  $("journalBody").innerHTML = S.journal.map(j=>{
+    const mask = "•".repeat(Math.max(0, j.L-2)) + j.pw.slice(-2);
+    return `
+    <tr>
+      <td style="color:var(--muted)">${j.h}</td>
+      <td class="pw" title="${esc(j.pw)}">${esc(mask)} (${j.L} car.)</td>
+      <td>${j.B}</td><td>${j.L}</td><td>${j.bits.toFixed(1)} bits</td>
+      <td class="${scoreClass(j.score)}">${j.score}/100</td>
+      <td class="${scoreClass(j.score)}">${j.verdict}</td>
+    </tr>`;
+  }).join("");
+}
+function updateHeader(){
+  $("totalScore").textContent = S.total;
+  $("auditCount").textContent = S.audits;
+  $("rankName").textContent = rankOf(S.total);
+}
+function addPoints(pts, why){
+  if(pts <= 0) return;
+  S.total += pts;
+  updateHeader();
+  toast(`+${pts} pts — ${why}`);
+  beep(880,.12,"sine",.05);
+}
+
+/* ---------------- flux de jeu ---------------- */
+const CRACK_LIMIT_LG = Math.log10(31557600); // 1 an : sous ce temps, le mot de passe craque
+
+function launch(){
+  if(S.play === "lab") startLab();
+  else if(S.play === "predict") startPredict(generatePassword());
+  else{
+    const i = S.contractDone.findIndex(v=>!v);
+    if(i < 0){ toast("Tous les contrats sont déjà validés 🎉"); return; }
+    startContract(i);
+  }
+}
+
+function resetConsole(hint){
+  $("console").innerHTML = "";
+  if(hint) logLine(hint, "info");
+}
+function resetReport(){
+  const arc = $("gaugeArc");
+  arc.style.transition = "none";
+  arc.style.strokeDashoffset = 314;
+  setTimeout(()=>{ arc.style.transition = ""; }, 30);
+  $("scoreVal").textContent = "0";
+  $("verdict").textContent = "EN ATTENTE";
+  $("verdict").style.color = "var(--muted)";
+  $("gradeChip").textContent = "—";
+  $("gradeChip").style.color = "var(--muted)";
+  $("gradeChip").style.borderColor = "var(--line)";
+  $("verdictSub").textContent = "En attente d'un audit.";
+  $("issuesBox").innerHTML = `<div class="issue ok-issue">
+      <div class="ih"><span class="it">Aucun rapport</span><span class="sev faible">idle</span></div>
+      <div class="id">Lancez un audit pour obtenir le rapport.</div>
+    </div>`;
+  $("atkSpeed").textContent = "—";
+  $("atkTries").textContent = "0";
+  $("atkElapsed").textContent = "0,0 s";
+  $("atkOutcome").textContent = "EN ATTENTE…";
+  $("atkOutcome").className = "v";
+  $("progFill").className = "fill";
+  $("progFill").style.width = "0%";
+  $("progLabel").textContent = "0 %";
+  $("fSpace").textContent = "—";
+  $("fEntropy").textContent = "—";
+  $("fTime").textContent = "—";
+  $("fTimeNote").textContent = "—";
+  $("metaRow").innerHTML = "";
+}
+function hideSideBars(){
+  $("contractBar").classList.remove("on");
+  $("labBar").classList.remove("on");
+  $("predictPanel").classList.remove("on");
+  $("nextContractBtn").classList.add("hidden");
+}
+function updateContractProgress(){
+  const el = $("contractProgress");
+  if(el) el.textContent = `${S.contractDone.filter(Boolean).length}/${CONTRACTS.length}`;
+}
+
+/* --- MODE 1 : LABORATOIRE (le joueur EST l'attaquant) --- */
+function buildHints(pw){
+  const digits = (pw.match(/\d/g)||[]).length;
+  const syms   = (pw.match(/[^A-Za-z0-9]/g)||[]).length;
+  const ups    = (pw.match(/[A-Z]/g)||[]).length;
+  const hasYear= /(19|20)\d{2}/.test(pw);
+  const mid    = pw[Math.ceil(pw.length/2)-1];
+  const h = [];
+  h.push(`Composition : ${digits} chiffre(s) et ${syms} symbole(s) sur ${pw.length} caractères.`);
+  h.push(`Il commence par « ${pw[0]} » et se termine par « ${pw[pw.length-1]} ».`);
+  if(hasYear) h.push("Il contient une année : essayez les dates (2024, 2026…).");
+  if(ups) h.push(`Il contient ${ups} majuscule(s) : cherchez les majuscules.`);
+  else h.push("Aucune majuscule : restez sur minuscules, chiffres et symboles.");
+  h.push(`Lettre n° ${Math.ceil(pw.length/2)} : « ${mid} » — vous êtes à mi-chemin !`);
+  h.push(`Dernier indice : le code complet est « ${pw} ». Demandez-vous pourquoi il était si facile !`);
+  return h;
+}
+function renderLabHints(){
+  const shown = S.hints.slice(0, S.hintShown);
+  $("issuesBox").innerHTML = `
+    <div class="issue ${S.labDone ? "ok-issue" : "faible"}">
+      <div class="ih"><span class="it">🧪 Indices dévoilés (${shown.length}/${S.hints.length})</span>
+        <span class="sev ${S.labDone ? "faible" : "eleve"}">${S.labDone ? "craqué" : "essais " + S.tries}</span></div>
+      <div class="id">${shown.length
+        ? shown.map(x=> "• " + esc(x)).join("<br>")
+        : "Aucun indice pour l'instant : faites un essai pour en obtenir un premier."}</div>
+    </div>`;
+}
+function updateLabChip(){
+  const chip = $("missionChip");
+  chip.classList.remove("hidden");
+  if(S.labDone){
+    chip.textContent = `✔ CODE CRAQUÉ en ${S.tries} essai(s)`;
+    chip.style.color = "var(--accent)"; chip.style.borderColor = "rgba(0,255,156,.5)";
+  }else{
+    chip.textContent = `CODE CACHÉ — essais ${S.tries} · indices ${S.hintShown}/${S.hints.length}`;
+    chip.style.color = "var(--cyan)"; chip.style.borderColor = "rgba(0,212,255,.45)";
+  }
+}
+function startLab(){
+  S.play = "lab"; S.contractIdx = -1; S.pred = null;
+  clearInterval(S.anim); clearTimeout(S._rep);
+  hideSideBars();
+  showScreen("audit");
+  /* le code à craquer, généré selon le niveau choisi */
+  S.target = generatePassword();
+  const a = analyze(S.target);
+  S.analysis = a; S.password = S.target;
+  S.masked = true; S.reveal = null; S.attacking = false;
+  S.tries = 0; S.labDone = false;
+  S.hints = buildHints(S.target); S.hintShown = 0;
+  S.bestScore = 0;
+  resetSteps(); setStepLabels("lab"); setStep(1);
+  resetConsole(`code secret généré — L = ${a.L}, B = ${a.B} → ${sciFromLog10(a.log10Space)} combinaisons possibles`);
+  logLine(`mission : retrouvez-le en tapant vos essais dans « 🧪 VOTRE ESSAI » ci-dessous.`, "info");
+  logLine(`chaque essai raté dévoile un indice. Bonne chance, casseur.`, "info");
+  resetReport();
+  renderTarget(a);
+  $("maskBtn").disabled = true;  $("maskBtn").textContent = "👁 CODE MASQUÉ";
+  $("copyBtn").disabled = true;
+  $("labBar").classList.add("on");
+  $("labStatus").classList.remove("ok");
+  $("labStatus").textContent = `Essais : 0 · indices : 0/${S.hints.length}`;
+  $("rerollBtn").disabled = false; $("rerollBtn").textContent = "↻ NOUVEAU CODE";
+  $("diffLabel").textContent = "Niveau du code à craquer";
+  $("fixLabel").textContent = "🧪 Votre essai";
+  $("fixBtn").textContent = "ESSAYER";
+  $("fixPw").disabled = false;
+  $("fixPw").placeholder = "Tapez votre proposition de code…";
+  $("fixPw").value = "";
+  renderLabHints();
+  updateLabChip();
+  $("fixPw").focus();
+  toast("Code caché généré — à vous de le craquer 🧪");
+}
+
+function labGuess(pw){
+  if(S.labDone){ startLab(); return; }
+  if(!S.target){ startLab(); return; }
+  if(pw.length > 64){ toast("64 caractères maximum.", true); return; }
+  if(pw === S.target){ labWin(); return; }
+
+  S.tries++;
+  const t = S.target;
+  let well = 0;
+  for(let i=0; i<Math.min(pw.length, t.length); i++) if(pw[i] === t[i]) well++;
+  const lenInfo = pw.length !== t.length ? ` (longueur ${pw.length} ≠ ${t.length})` : "";
+  logLine(`essai ${S.tries} : ${esc(pw)}${lenInfo} → FAUX · ${well}/${t.length} bien placés`, "err");
+  beep(240,.09,"square",.04);
+
+  /* indice suivant */
+  const n = Math.min(S.tries, S.hints.length);
+  for(let i = S.hintShown; i < n; i++) logLine(`↳ indice : ${esc(S.hints[i])}`, "warn");
+  S.hintShown = n;
+
+  $("labStatus").textContent = `Essais : ${S.tries} · indices : ${S.hintShown}/${S.hints.length}`;
+  renderLabHints();
+  updateLabChip();
+  if(S.tries === 1) setStep(2);
+  else if(S.tries >= 3) setStep(3);
+  save();
+  toast(`Essai ${S.tries} raté — ${well}/${t.length} bien placés${n > 1 ? ", nouvel indice ↓" : ""}`, true);
+}
+
+function labWin(){
+  const pw = S.target, tries = S.tries;
+  S.labDone = true;
+  S.masked = false; S.reveal = null;
+  const a = analyze(pw);
+  S.analysis = a; S.password = pw;
+  renderTarget(a);
+  $("maskBtn").disabled = false; $("copyBtn").disabled = false;
+
+  logLine(`✔ CODE TROUVÉ en ${tries} essai(s) — « ${esc(pw)} »`, "ok");
+  logLine(`comparaison : une machine mettrait ${humanTime(a.log10Time)} (t ≈ B^L / 2×débit)`, "info");
+  logLine(`rapport d'audit ci-contre : pourquoi ce code tenait (ou non) →`, "info");
+  beep(760,.1,"sine",.06);
+  setTimeout(()=>beep(960,.16,"sine",.06),130);
+
+  renderReport(a); pushJournal(a);
+  S.audits++; FLAGS.audits++; FLAGS.handCracks++;
+  updateFlags(a, a.log10Time < CRACK_LIMIT_LG);
+  const bonus = tries <= 3 ? 20 : tries <= 6 ? 12 : tries <= 10 ? 6 : 3;
+  addPoints(30 + bonus, `code craqué en ${tries} essai(s)`);
+  checkObjectives();
+  setStep(4);
+  $("labStatus").classList.add("ok");
+  $("labStatus").textContent = `✔ CODE CRAQUÉ en ${tries} essai(s) · rapport ci-contre`;
+  $("fixLabel").textContent = "↻ Rejouer";
+  $("fixBtn").textContent = "NOUVEAU CODE →";
+  $("fixPw").disabled = true;
+  $("fixPw").value = "";
+  $("fixPw").placeholder = "Code trouvé ✓ — cliquez sur NOUVEAU CODE pour rejouer";
+  renderLabHints();
+  updateLabChip();
+  save();
+}
+
+/* --- MODE 2 : PRÉDICTION (deviner avant d'attaquer) --- */
+function startPredict(pw){
+  S.play = "predict"; S.contractIdx = -1;
+  clearInterval(S.anim); clearTimeout(S._rep);
+  hideSideBars();
+  showScreen("audit");
+  const a = analyze(pw);
+  S.password = pw; S.analysis = a;
+  S.masked = false; S.reveal = null; S.attacking = false;
+  S.pred = {chosen:null, guess:50, launched:false};
+  resetSteps(); setStepLabels("predict"); setStep(1);
+  resetConsole("prédiction — formulez votre verdict ci-dessous, puis lancez l'attaque.");
+  resetReport();                 // d'abord l'état vide…
+  renderTarget(a);               // …puis le masque « ??? » du temps de craquage
+  $("predictPw").textContent = a.pw;
+  $("guessRange").value = 50;
+  $("guessVal").textContent = "50";
+  $("predCrack").classList.remove("sel");
+  $("predResist").classList.remove("sel");
+  $("predictPanel").classList.add("on");
+  $("rerollBtn").disabled = false; $("rerollBtn").textContent = "↻ NOUVEAU MOT DE PASSE";
+  $("diffLabel").textContent = "Niveau du mot de passe proposé";
+  $("fixLabel").textContent = "🔬 Votre propre proposition";
+  $("fixBtn").textContent = "AUDITER";
+  $("fixPw").placeholder = "Ou tapez un mot de passe à deviner vous-même…";
+  $("fixPw").value = "";
+  updateObjectiveChip(null);
+  toast("🔮 Devinez : sera-t-il CRACKÉ ou RÉSISTE ?");
+}
+
+function launchPrediction(){
+  if(!S.pred || !S.pred.chosen){
+    toast("Choisissez d'abord : 💀 CRACKÉ ou 🛡 RÉSISTE", true);
+    return;
+  }
+  S.pred.launched = true;
+  $("predictPanel").classList.remove("on");
+  const a = S.analysis;
+  renderTarget(a);            // révèle enfin le temps de craquage
+  setStep(3);
+  runAttack(a);
+  toast("Attaque lancée — vérification de votre prédiction…");
+  clearTimeout(S._rep);
+  S._rep = setTimeout(()=> finishPrediction(a), 1400);
+}
+
+function finishPrediction(a){
+  const crackedActual = a.log10Time < CRACK_LIMIT_LG;
+  const choseCrack = S.pred.chosen === "crack";
+  const ok = choseCrack === crackedActual;
+  const g = S.pred.guess, diff = Math.abs(g - a.score);
+  let pts = 0;
+  if(ok){ pts += 30; FLAGS.predWins++; }
+  if(diff <= 10) pts += 20;
+  else if(diff <= 25) pts += 10;
+
+  renderReport(a); pushJournal(a);
+  S.audits++; FLAGS.audits++;
+  const prev = S.bestScore;
+  S.bestScore = Math.max(S.bestScore, a.score);
+  const gain = S.bestScore - prev;
+  if(gain > 0){ S.total += gain; updateHeader(); }
+  updateFlags(a, crackedActual);
+  if(pts > 0){ S.total += pts; updateHeader(); beep(940,.14,"sine",.05); }
+  checkObjectives();
+  updateObjectiveChip(a);
+  setStep(4);
+  save();
+  toast(`🔮 Prédiction ${ok ? "JUSTE" : "RATÉE"} — vous : ${choseCrack?"CRACKÉ":"RÉSISTE"}/${g} · réel : ${crackedActual?"CRACKÉ":"RÉSISTE"}/${a.score} → +${pts} pts`, !ok);
+}
+
+/* --- MODE 3 : CONTRATS D'AUDIT --- */
+function startContract(i){
+  S.play = "contract"; S.contractIdx = i; S.pred = null;
+  clearInterval(S.anim); clearTimeout(S._rep);
+  const c = CONTRACTS[i];
+  showScreen("audit");
+  hideSideBars();
+  $("contractBar").classList.add("on");
+  $("rerollBtn").disabled = true; $("rerollBtn").textContent = "↻ CIBLE FIXE";
+  $("contractTitle").textContent = c.name;
+  $("contractCtx").textContent = c.ctx;
+  $("contractObj").classList.remove("ok");
+  $("contractObj").textContent = `OBJECTIF : auditer le mot de passe, corriger les failles et atteindre ${c.target}/100 — actuel : —`;
+  $("fixLabel").textContent = "🔧 Correction";
+  $("fixBtn").textContent = "AUDITER LA CORRECTION";
+  $("fixPw").placeholder = "Proposez un mot de passe corrigé…";
+  $("fixPw").value = "";
+  startAudit(c.pw, true);
+}
+
+function checkContract(a){
+  if(S.play !== "contract") return;
+  const i = S.contractIdx, c = CONTRACTS[i];
+  if(S.contractDone[i]){
+    $("contractObj").classList.add("ok");
+    $("contractObj").textContent = `✔ CONTRAT VALIDÉ — cible ${c.target}/100 atteinte (${a.score}/100)`;
+    return;
+  }
+  if(a.score < c.target){
+    $("contractObj").textContent =
+      `OBJECTIF : atteindre ${c.target}/100 — actuel ${a.score}/100. Lisez les correctifs à droite, puis corrigez ci-dessous.`;
+    return;
+  }
+  S.contractDone[i] = true;
+  FLAGS.contracts = S.contractDone.filter(Boolean).length;
+  addPoints(50, `contrat validé (${a.score}/100) ✔`);
+  beep(660,.14,"sine",.06); setTimeout(()=>beep(880,.14,"sine",.06),150); setTimeout(()=>beep(1180,.26,"sine",.06),300);
+  $("contractObj").classList.add("ok");
+  $("contractObj").textContent = `✔ CONTRAT VALIDÉ — ${a.score}/100 · +50 points${i+1 < CONTRACTS.length ? " — débloquez le suivant ↓" : " — tous les contrats terminés 🎉"}`;
+  if(i+1 < CONTRACTS.length) $("nextContractBtn").classList.remove("hidden");
+  checkObjectives();
+  updateContractProgress();
+  save();
+}
+
+function startAudit(pw, fresh){
+  S.password = pw;
+  S.masked = false;
+  S.reveal = (S.play === "predict") ? null : 0; // masqué : l'attaquant devra le retrouver
+  S.attacking = false;
+  if(fresh) S.bestScore = 0;
+  showScreen("audit");
+  const a = analyze(pw);
+  S.analysis = a;
+  renderTarget(a);
+  if(S.play !== "predict"){ resetSteps(); setStepLabels(S.play); }
+  runAttack(a);
+  clearTimeout(S._rep);
+  S._rep = setTimeout(()=> onReport(a, fresh), 1400);
+}
+
+/* rapport commun à tous les modes */
+function onReport(a, fresh){
+  renderReport(a);
+  pushJournal(a);
+  S.audits++; FLAGS.audits++;
+  const prev = S.bestScore;
+  S.bestScore = Math.max(S.bestScore, a.score);
+  const gain = S.bestScore - prev;
+  if(gain > 0) addPoints(gain, fresh ? `audit ${a.score}/100` : "amélioration du rapport");
+  updateFlags(a, a.log10Time < CRACK_LIMIT_LG);
+  checkObjectives();
+  updateObjectiveChip(a);
+  checkContract(a);
+  if(S.play === "contract")
+    setStep(a.score >= CONTRACTS[S.contractIdx].target ? 4 : 3);
+  else if(S.play === "lab") setStep(3);
+  else setStep(4);
+  save();
+  if(S.play === "lab" && gain <= 0)
+    toast("Chaque faille a son correctif à droite 👉");
+}
+
+function updateObjectiveChip(a){
+  const chip = $("missionChip");
+  if(!a){ chip.classList.add("hidden"); return; }
+  chip.classList.remove("hidden");
+  if(S.play === "lab"){ updateLabChip(); return; }else if(S.play === "predict"){
+    chip.textContent = (S.pred && S.pred.launched)
+      ? `RÉEL : ${a.score}/100 · ${a.verdict}`
+      : `PRÉDICTION EN ATTENTE`;
+    chip.style.color = "var(--warn)"; chip.style.borderColor = "rgba(255,176,32,.45)";
+  }else{
+    const c = CONTRACTS[S.contractIdx], done = S.contractDone[S.contractIdx];
+    chip.textContent = done
+      ? `✔ ${c.name} — ${a.score}/${c.target}`
+      : `${c.name} — ${a.score}/${c.target} · cible ${c.target}`;
+    chip.style.color = done ? "var(--accent)" : "var(--warn)";
+    chip.style.borderColor = done ? "rgba(0,255,156,.5)" : "rgba(255,176,32,.45)";
+  }
+}
+
+/* ---------------- drapeaux, objectifs, sauvegarde ---------------- */
+function updateFlags(a, cracked){
+  if(cracked) FLAGS.cracked = true; else FLAGS.resisted = true;
+  if(a.score >= 100) FLAGS.perfect = true;
+  if(!cracked) FLAGS.models[S.atk] = true;
+}
+function renderObjectives(){
+  $("objGrid").innerHTML = OBJECTIVES.map(o=>{
+    const done = !!S.objDone[o.id];
+    return `<div class="obj ${done?"done":""}">
+      <div class="ico">${done ? "✅" : o.ico}</div>
+      <div><div class="ot">${o.t}</div><div class="od">${done ? "Débloqué ✔" : o.d}</div></div>
+      <div class="pts">+${o.pts}</div>
+    </div>`;
+  }).join("");
+}
+function checkObjectives(){
+  let changed = false;
+  OBJECTIVES.forEach(o=>{
+    if(S.objDone[o.id]) return;
+    if(o.test(FLAGS)){
+      S.objDone[o.id] = true;
+      changed = true;
+      addPoints(o.pts, `objectif : ${o.t} ✔`);
+    }
+  });
+  if(changed){ renderObjectives(); save(); }
+}
+function save(){
+  try{
+    localStorage.setItem("kg_save", JSON.stringify({
+      total:S.total, audits:S.audits, flags:FLAGS,
+      objDone:S.objDone, contractDone:S.contractDone
+    }));
+  }catch(e){}
+}
+function load(){
+  S.objDone = {};
+  S.contractDone = CONTRACTS.map(()=>false);
+  try{
+    const d = JSON.parse(localStorage.getItem("kg_save") || "null");
+    if(!d) return;
+    S.total = d.total || 0;
+    S.audits = d.audits || 0;
+    if(d.flags){
+      FLAGS.audits = d.flags.audits || 0;
+      FLAGS.cracked = !!d.flags.cracked;
+      FLAGS.resisted = !!d.flags.resisted;
+      FLAGS.perfect = !!d.flags.perfect;
+      FLAGS.fixedFast = !!d.flags.fixedFast;
+      FLAGS.predWins = d.flags.predWins || 0;
+      FLAGS.contracts = d.flags.contracts || 0;
+      FLAGS.handCracks = d.flags.handCracks || 0;
+      if(d.flags.models) Object.assign(FLAGS.models, d.flags.models);
+    }
+    if(d.objDone) S.objDone = d.objDone;
+    if(Array.isArray(d.contractDone) && d.contractDone.length === CONTRACTS.length)
+      S.contractDone = d.contractDone;
+  }catch(e){}
+}
+
+function applyCorrection(){
+  const pw = $("fixPw").value;
+  if(S.play === "lab"){
+    if(S.labDone){ startLab(); return; }        // après victoire : le bouton relance une partie
+    if(!pw){ toast("Tapez un essai de code.", true); return; }
+    labGuess(pw);
+    return;
+  }
+  if(!pw){ toast("Entrez un mot de passe à auditer.", true); return; }
+  if(pw === S.password){ toast("Ce mot de passe est déjà la cible en cours.", true); return; }
+  if(pw.length > 64){ toast("64 caractères maximum.", true); return; }
+
+  if(S.play === "predict"){ startPredict(pw); return; } // nouvelle prédiction
+
+  const before = S.bestScore;
+  const a = analyze(pw);
+  if(FLAGS.audits > 0 && before < 30 && a.score >= 70) FLAGS.fixedFast = true; // objectif "Réparateur"
+  S.password = pw; S.masked = false; S.reveal = 0; S.analysis = a;
+  renderTarget(a);
+  runAttack(a);
+  $("fixPw").value = "";
+  clearTimeout(S._rep);
+  S._rep = setTimeout(()=> onReport(a, FLAGS.audits === 0), 1400);
+  toast("Nouvel audit en cours…");
+}
+
+function showScreen(name){
+  $("home").classList.toggle("hidden", name !== "home");
+  $("audit").classList.toggle("hidden", name !== "audit");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ---------------- fil conducteur (étapes) ---------------- */
+function setStep(n){
+  document.querySelectorAll("#steps .step").forEach(el=>{
+    const s = parseInt(el.dataset.s);
+    el.classList.toggle("done", s < n);
+    el.classList.toggle("active", s === n);
+    if(s < n && !el.dataset.done){
+      el.dataset.done = "1";
+      el.querySelector("b").textContent = "✔";
+    }
+    if(s >= n && el.dataset.done){
+      delete el.dataset.done;
+      el.querySelector("b").textContent = s;
+    }
+  });
+}
+function resetSteps(){
+  document.querySelectorAll("#steps .step").forEach(el=>{
+    el.classList.remove("done","active");
+    delete el.dataset.done;
+    el.querySelector("b").textContent = el.dataset.s;
+  });
+  setStep(1);
+}
+const STEP_LABELS = {
+  lab:     ["Le code est caché", "Fais un essai", "Suis les indices", "Craque → rapport d'audit"],
+  predict: ["Observe le mot de passe", "Formule ta prédiction", "Lance l'attaque", "Compare avec la réalité"],
+  contract:["Observe l'attaque en direct", "Lis le rapport &amp; les failles", "Corrige les failles", "Atteins la cible du contrat"]
+};
+function setStepLabels(mode){
+  const labels = STEP_LABELS[mode] || STEP_LABELS.lab;
+  document.querySelectorAll("#steps .step").forEach(el=>{
+    const s = parseInt(el.dataset.s);
+    const done = el.dataset.done === "1";
+    el.innerHTML = `<b>${done ? "✔" : s}</b> ${labels[s-1]}`;
+  });
+}
+function openGuide(){ $("rulesModal").classList.remove("hidden"); }
+function closeGuide(){
+  $("rulesModal").classList.add("hidden");
+  try{ localStorage.setItem("kg_guide_seen","1"); }catch(e){}
+}
+function firstVisitGuide(){
+  let seen = false;
+  try{ seen = localStorage.getItem("kg_guide_seen") === "1"; }catch(e){}
+  if(!seen) setTimeout(openGuide, 600);
+}
+
+/* ---------------- événements ---------------- */
+document.querySelectorAll(".mode-card").forEach(card=>{
+  card.addEventListener("click", ()=>{
+    document.querySelectorAll(".mode-card").forEach(c=>c.classList.remove("sel"));
+    card.classList.add("sel");
+    S.play = card.dataset.mode;
+    $("diffField").style.display = (S.play === "predict" || S.play === "lab") ? "" : "none";
+    updateContractProgress();
+    beep(520,.05);
+  });
+});
+$("launchBtn").addEventListener("click", launch);
+$("fixPw").addEventListener("keydown", e=>{ if(e.key==="Enter") applyCorrection(); });
+$("fixBtn").addEventListener("click", applyCorrection);
+
+/* prédiction */
+$("predCrack").addEventListener("click", ()=>{
+  if(!S.pred) return;
+  S.pred.chosen = "crack";
+  $("predCrack").classList.add("sel"); $("predResist").classList.remove("sel");
+  beep(420,.07,"square",.04);
+});
+$("predResist").addEventListener("click", ()=>{
+  if(!S.pred) return;
+  S.pred.chosen = "resist";
+  $("predResist").classList.add("sel"); $("predCrack").classList.remove("sel");
+  beep(760,.07,"square",.04);
+});
+$("guessRange").addEventListener("input", e=>{
+  if(!S.pred) return;
+  S.pred.guess = parseInt(e.target.value, 10);
+  $("guessVal").textContent = S.pred.guess;
+});
+$("predLaunch").addEventListener("click", launchPrediction);
+
+/* contrats */
+$("nextContractBtn").addEventListener("click", ()=>{
+  const i = S.contractDone.findIndex(v=>!v);
+  if(i < 0){ toast("Tous les contrats sont terminés 🎉"); return; }
+  startContract(i);
+});
+$("abandonContractBtn").addEventListener("click", gotoHome);
+function gotoHome(){
+  clearInterval(S.anim);
+  clearTimeout(S._rep);
+  S.attacking = false;
+  showScreen("home");
+}
+$("backBtn").addEventListener("click", gotoHome);
+$("homeBtn").addEventListener("click", gotoHome);
+$("maskBtn").addEventListener("click", ()=>{
+  if(S.attacking || !S.analysis) return;
+  const visible = !S.masked && (S.reveal === null || S.reveal === undefined);
+  if(visible) S.masked = true;
+  else { S.masked = false; S.reveal = null; }
+  renderTarget(S.analysis);
+  beep(600, .05, "sine", .04);
+});
+$("copyBtn").addEventListener("click", ()=>{
+  navigator.clipboard?.writeText(S.password).then(
+    ()=> toast("Mot de passe copié (usage pédagogique)."),
+    ()=> toast("Copie impossible.", true));
+});
+$("rerollBtn").addEventListener("click", ()=>{
+  if(S.play === "contract"){ toast("En contrat : la cible est fixée par le client.", true); return; }
+  if(S.play === "lab"){ startLab(); return; }
+  if(S.play === "predict"){ startPredict(generatePassword()); toast("Nouveau mot de passe à deviner."); return; }
+  startAudit(generatePassword(), true);
+  toast("Nouvelle cible générée — observe l'attaque ⏳");
+});
+$("atkModel").addEventListener("change", e=>{ S.atk = e.target.value; beep(600,.05); });
+$("difficulty").addEventListener("change", e=>{ S.diff = e.target.value; beep(600,.05); });
+$("muteBtn").addEventListener("click", ()=>{
+  S.muted = !S.muted;
+  $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
+  if(!S.muted){ ensureAudio(); beep(700,.09,"sine",.05); }
+});
+$("rulesBtn").addEventListener("click", openGuide);
+$("howtoBtn").addEventListener("click", openGuide);
+$("closeRules").addEventListener("click", closeGuide);
+$("rulesModal").addEventListener("click", e=>{ if(e.target.id==="rulesModal") closeGuide(); });
+$("fixPw").addEventListener("focus", ()=>{ if(S.play === "contract") setStep(3); });
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape" && !$("rulesModal").classList.contains("hidden")) closeGuide();
+});
+
+/* ---------------- fond matrix ---------------- */
+(function matrix(){
+  const cv = $("matrix"), ctx = cv.getContext("2d");
+  let cols, drops, fs = 15;
+  const chars = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&*/<>{}[]";
+  function resize(){
+    cv.width = innerWidth; cv.height = innerHeight;
+    cols = Math.floor(cv.width/fs);
+    drops = Array(cols).fill(0).map(()=> Math.random()*-50);
+  }
+  resize(); addEventListener("resize", resize);
+  setInterval(()=>{
+    ctx.fillStyle = "rgba(5,7,10,.08)";
+    ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.font = fs+"px monospace";
+    for(let i=0;i<cols;i++){
+      const ch = chars[rnd(chars.length)];
+      ctx.fillStyle = Math.random() < .08 ? "#eafff5" : "#00ff9c";
+      ctx.fillText(ch, i*fs, drops[i]*fs);
+      if(drops[i]*fs > cv.height && Math.random() > .975) drops[i] = 0;
+      drops[i] += .35;
+    }
+  }, 55);
+})();
+
+load();
+updateHeader();
+renderObjectives();
+updateContractProgress();
+setStepLabels("lab");
+$("diffField").style.display = "";   // le laboratoire est le mode par défaut
+/* débloque l'audio dès la première interaction (politique d'autoplay) */
+["pointerdown","keydown"].forEach(ev =>
+  document.addEventListener(ev, ()=>{ if(!S.muted) ensureAudio(); }, {passive:true}));
+/* guide à la demande uniquement */
+</script>
+</body>
+</html>
