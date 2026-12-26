@@ -9,24 +9,31 @@ KeyGuard est un **simulateur d'audit de mots de passe** jouable dans le navigate
 (score /100, anomalies, correctifs), on comprend les formules `B^L` et `log₂(N) = L × log₂(B)`,
 puis on corrige les failles — correction vérifiée par le même moteur que l'attaque.
 
-Tout tient dans deux pages autonomes, sans installation ni serveur :
+Tout tient dans **une seule page** (`index.html`), sans installation ni serveur : le tutoriel interactif
+s'affiche en premier, et le jeu s'ouvre **dans la même page** dès que l'on clique sur
+**⏭ Passer le tutoriel · Jouer** (ou sur **▶ Jouer**). Un bouton **← Revoir le tutoriel** permet de
+revenir à tout moment à la partie explicative, sans perdre sa progression.
 
 | Fichier | Rôle |
 |---|---|
-| **`keyguard.html`** | Le simulateur jouable : 3 modes, 5 contrats d'audit, 9 objectifs, guide intégré. |
-| **`index.html`** | Le tutoriel interactif : parcours guidé, interface annotée, onglets des modes, banc d'essai, principes de sécurité. |
+| **`index.html`** | **Point d'entrée unique** : tutoriel interactif (parcours guidé, interface annotée, onglets des modes, banc d'essai, principes de sécurité) + le jeu intégré dans la même page. |
+| **`keyguard.html`** | Le simulateur jouable lui-même (3 modes, 5 contrats d'audit, 9 objectifs, guide intégré), chargé dans la page unique ; il reste ouvrable seul. |
 | `assets/` | Captures d'écran utilisées par le tutoriel et ce README. |
 
 ---
 
 ## Démarrage rapide
 
-1. **Ouvrir le tutoriel** : double-cliquez sur `index.html` (ou glissez-le dans un navigateur récent :
-   Edge, Chrome, Firefox, Safari).
-2. **Lancer le jeu** : cliquez sur **▶ Lancer le simulateur** (ou ouvrez directement `keyguard.html`).
-3. Sur l'écran d'accueil, choisissez un **mode**, un **modèle d'attaque**, un **niveau**, puis
-   cliquez sur **▶ COMMENCER**.
-4. Besoin d'aide en jeu ? Le bouton **📖 COMMENT JOUER** (accueil) ou **📖 AIDE** (en partie) ouvre
+1. **Ouvrir KeyGuard** : double-cliquez sur `index.html` (ou glissez-le dans un navigateur récent :
+   Edge, Chrome, Firefox, Safari). Le tutoriel interactif s'affiche en premier.
+2. **Passer le tutoriel** (facultatif) : cliquez sur **⏭ Passer le tutoriel · Jouer** (bandeau en haut
+   du tutoriel) ou sur **▶ Jouer** (en-tête). Le jeu s'ouvre dans la même page et l'adresse devient
+   `index.html#jeu` — un lien terminé par `#jeu` ouvre donc le jeu directement.
+3. **Revenir au tutoriel** : bouton **← Revoir le tutoriel** dans la barre au-dessus du jeu ; le
+   tutoriel reprend à l'endroit où vous le lisiez. Le bouton Précédent du navigateur fonctionne aussi.
+4. Sur l'écran d'accueil du jeu, choisissez un **mode**, un **modèle d'attaque**, un **niveau**, puis
+   cliquez sur **▶ Commencer**.
+5. Besoin d'aide en jeu ? Le bouton **📖 COMMENT JOUER** (accueil) ou **📖 AIDE** (en partie) ouvre
    le guide complet. Il ne s'ouvre plus automatiquement à la première visite.
 
 > Aucune donnée ne quitte le navigateur : tout est calculé localement (HTML, CSS, JavaScript).
@@ -294,10 +301,11 @@ les modèles sont des ordres de grandeur simplifiés pour comprendre, pas un out
 
 ---
 
-## Le tutoriel interactif (`index.html`)
+## Le tutoriel interactif et le jeu dans une seule page (`index.html`)
 
-Le tutoriel reprend le thème « cyber » du jeu (fond matrix animé, panneaux sombres, accents vert néon
-et cyan, police à chasse fixe) et propose :
+`index.html` est le **seul lien à partager**. Il affiche d'abord le tutoriel interactif, qui reprend le
+thème « cyber » du jeu (fond matrix animé, panneaux sombres, accents vert néon et cyan, police à
+chasse fixe) et propose :
 
 - **Le parcours** en quatre gestes (choisir, lancer, lire, corriger).
 - **L'interface annotée** : six repères cliquables sur la capture d'écran d'accueil.
@@ -306,7 +314,14 @@ et cyan, police à chasse fixe) et propose :
 - **Les formules** `B^L`, `log₂(N) = L × log₂(B)` et le temps de craquage, puis le **banc d'essai**.
 - **Six principes de sécurité** et un comparatif **avant / après** chiffré.
 - **La progression** : grades, barème et neuf objectifs.
-- Un lien direct vers le simulateur **`keyguard.html`**.
+- **Le jeu, intégré à la même page** : les boutons **⏭ Passer le tutoriel · Jouer** (bandeau en haut),
+  **▶ Jouer** (en-tête) et **▶ Jouer maintenant** (héros et fin du tutoriel) ouvrent le simulateur
+  `keyguard.html` dans la page. Le tutoriel est donc **facultatif** : on peut le lire en entier, en
+  partie, ou le sauter complètement. Un bouton **← Revoir le tutoriel** dans la barre du jeu ramène au
+  tutoriel, à la position de lecture, sans recharger la partie.
+
+En résumé : **un lien, deux usages** — le tutoriel pour comprendre, le jeu pour s'entraîner, sans jamais
+changer de page ni perdre sa progression.
 
 Le tutoriel fonctionne aussi sur mobile (mise en page adaptative). Le fond matrix respecte
 `prefers-reduced-motion`.
@@ -325,17 +340,17 @@ Le tutoriel fonctionne aussi sur mobile (mise en page adaptative). Le fond matri
   libellés `aria` sur les boutons et les zones clés, animations réduites si demandé par le système.
 - **Sécurité** : tous les textes insérés dans le DOM du jeu et du tutoriel sont échappés
   (`esc()`), y compris les indices du laboratoire et les rapports d'audit.
-- **Compatibilité** : navigateurs récents (Edge, Chrome, Firefox, Safari). Le jeu fonctionne en
-  ouvrant `keyguard.html` en `file://` ; un petit serveur local (`python -m http.server`) reste
-  possible.
+- **Compatibilité** : navigateurs récents (Edge, Chrome, Firefox, Safari). Tout fonctionne en ouvrant
+  `index.html` en `file://` (tutoriel + jeu intégré) ; `keyguard.html` reste ouvrable seul. Un petit
+  serveur local (`python -m http.server`) reste possible.
 - **Langue** : français (interface, rapports, tutoriel, ce README).
 
 ### Structure du dossier
 
 ```
 Projet par défaut/
-├── index.html                  # Tutoriel interactif
-├── keyguard.html               # Simulateur jouable (autonome)
+├── index.html                  # Point d'entrée unique : tutoriel interactif + jeu intégré
+├── keyguard.html               # Le simulateur jouable (chargé dans index.html ; ouvrable seul)
 ├── README.md                   # Ce guide
 └── assets/
     ├── kg_home.png             # Accueil du jeu

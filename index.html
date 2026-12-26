@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KeyGuard — Tutoriel · Comprendre la robustesse des mots de passe</title>
-<meta name="description" content="Tutoriel KeyGuard : découvrez l'interface, les trois modes de jeu, les formules B^L et log2(N), et les principes clés de sécurité illustrés par le simulateur d'audit de mots de passe.">
+<title>KeyGuard — Tutoriel interactif & jeu : la robustesse des mots de passe</title>
+<meta name="description" content="KeyGuard en une seule page : un tutoriel interactif (interface, trois modes, formules B^L et log2(N), principes de sécurité) que l'on peut passer à tout moment pour jouer directement au simulateur d'audit de mots de passe.">
 <style>
   :root{
     --bg:#05070a;
@@ -542,6 +542,62 @@
   @media(max-width:760px){
     .obj-mini{grid-template-columns:1fr}
   }
+
+  /* ---------- VUE UNIQUE : TUTORIEL D'ABORD, JEU INTÉGRÉ ---------- */
+  .app[hidden]{display:none!important}
+  .skipbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    margin-top:10px;padding:10px 14px;border:1px dashed rgba(0,212,255,.4);border-radius:10px;
+    background:linear-gradient(90deg,rgba(0,212,255,.08),rgba(0,255,156,.05));
+    font-size:13px;color:var(--soft);line-height:1.5;
+  }
+  .skipbar .sb-txt{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 300px}
+  .skipbar .sb-txt b{color:#eafff5}
+  .skipbar .sb-ico{font-size:17px;line-height:1;flex-shrink:0}
+  .skipbar .btn{flex-shrink:0}
+  .game-view{
+    position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;
+    background:var(--bg);height:100vh;height:100dvh;
+  }
+  .game-view[hidden]{display:none!important}
+  .game-bar{
+    display:flex;align-items:center;gap:12px;flex-shrink:0;min-height:46px;
+    padding:7px 14px;border-bottom:1px solid var(--line);
+    background:rgba(8,12,17,.97);box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .gb-brand{
+    display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:2.4px;color:var(--muted);text-transform:uppercase;white-space:nowrap;
+  }
+  .gb-brand b{color:#eafff5;font-weight:700;letter-spacing:3px}
+  .gb-mark{
+    width:26px;height:26px;border:1.5px solid var(--accent);border-radius:6px;flex-shrink:0;
+    display:grid;place-items:center;font-family:var(--mono);font-size:10px;font-weight:700;
+    color:var(--accent);letter-spacing:.5px;box-shadow:0 0 12px rgba(0,255,156,.3);
+  }
+  .gb-note{
+    margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;min-width:0;
+  }
+  .gb-note code{font-family:var(--mono);color:var(--cyan);font-size:11px}
+  .game-bar .btn{flex-shrink:0}
+  .gb-note + .btn{margin-left:0}
+  .game-bar > .btn:first-of-type{margin-left:auto}
+  .game-frame{flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:var(--bg);min-height:0}
+  body.in-game{overflow:hidden}
+  body.in-game #matrix,body.in-game .scanlines{visibility:hidden}
+  .noscript-note{
+    position:relative;z-index:80;margin:14px;padding:12px 16px;border:1px solid var(--warn);
+    border-radius:8px;background:var(--panel);color:var(--soft);font-size:13px;
+  }
+  @media(max-width:760px){
+    .skipbar{padding:10px 12px;font-size:12.5px}
+    .skipbar .btn{width:100%}
+    .gb-note{display:none}
+    .game-bar{padding:7px 10px;gap:8px}
+    .gb-brand{font-size:9.5px;letter-spacing:1.8px}
+    .game-bar .btn.sm{padding:9px 11px;font-size:9.5px;letter-spacing:1px}
+  }
 </style>
 </head>
 <body>
@@ -549,7 +605,7 @@
 <canvas id="matrix" aria-hidden="true"></canvas>
 <div class="scanlines" aria-hidden="true"></div>
 
-<div class="app">
+<div class="app" id="tutorialView">
   <header class="topbar">
     <a class="logo" href="#top" aria-label="KeyGuard — haut de page">
       <span class="mark" aria-hidden="true">KG</span>
@@ -566,8 +622,16 @@
       <a href="#securite">Sécurité</a>
       <a href="#progression">Progresser</a>
     </nav>
-    <a class="btn sm" href="keyguard.html">▶ Simulateur</a>
+    <a class="btn sm solid" href="#jeu" data-game title="Passer le tutoriel et ouvrir le jeu">▶ Jouer</a>
   </header>
+
+  <div class="skipbar" role="note" aria-label="Passer le tutoriel">
+    <span class="sb-txt">
+      <span class="sb-ico" aria-hidden="true">⏭</span>
+      <span><b>Pressé de jouer ?</b> Le tutoriel est facultatif : le jeu s'ouvre dans cette même page, et vous pouvez revenir ici à tout moment.</span>
+    </span>
+    <a class="btn sm solid" href="#jeu" data-game>⏭ Passer le tutoriel · Jouer</a>
+  </div>
 
   <main id="main">
     <!-- ================= HERO ================= -->
@@ -583,7 +647,7 @@
           puis corrigez les failles. Ce tutoriel vous guide de l'interface jusqu'aux principes de sécurité.
         </p>
         <div class="hero-cta">
-          <a class="btn solid big" href="keyguard.html">▶ Lancer le simulateur</a>
+          <a class="btn solid big" href="#jeu" data-game title="Passer le tutoriel et ouvrir le jeu">▶ Jouer maintenant</a>
           <a class="btn ghost big" href="#interface">🧭 Visiter l'interface</a>
         </div>
         <div class="hero-meta" aria-label="En bref">
@@ -1211,7 +1275,7 @@
           </p>
         </div>
         <div class="cta-actions">
-          <a class="btn solid big" href="keyguard.html">▶ Ouvrir KeyGuard</a>
+          <a class="btn solid big" href="#jeu" data-game>▶ Jouer maintenant</a>
           <a class="btn ghost big" href="#top">↑ Revenir en haut</a>
         </div>
         <div class="ethic">
@@ -1225,9 +1289,22 @@
 
   <footer>
     <div>KEYGUARD · <b>PROJET NSI</b> · TUTORIEL INTERACTIF</div>
-    <div><a href="keyguard.html">Simulateur</a> · <a href="#interface">Interface</a> · <a href="#maths">Maths</a> · <a href="#securite">Sécurité</a> · <a href="#top">Haut de page</a></div>
+    <div><a href="#jeu" data-game>Jouer</a> · <a href="#interface">Interface</a> · <a href="#maths">Maths</a> · <a href="#securite">Sécurité</a> · <a href="#top">Haut de page</a></div>
   </footer>
 </div>
+
+<!-- ================= VUE JEU (intégrée à la même page) ================= -->
+<div class="game-view" id="jeu" hidden aria-label="KeyGuard — le jeu">
+  <div class="game-bar">
+    <span class="gb-brand"><span class="gb-mark" aria-hidden="true">KG</span> <b>KeyGuard</b> · mode jeu</span>
+    <span class="gb-note">Le tutoriel reste accessible : revenez-y quand vous voulez, la partie est sauvegardée.</span>
+    <a class="btn sm" href="#tutoriel" data-tutorial id="backToTutorial">← Revoir le tutoriel</a>
+  </div>
+  <iframe class="game-frame" id="gameFrame" title="KeyGuard — simulateur d'audit de mots de passe (jeu)" src="about:blank" data-src="keyguard.html"></iframe>
+</div>
+<noscript>
+  <div class="noscript-note">JavaScript est nécessaire pour jouer dans cette page. Vous pouvez ouvrir directement le jeu : <a href="keyguard.html">keyguard.html</a>.</div>
+</noscript>
 
 
 <script>
@@ -1647,6 +1724,94 @@
   });
 
   renderExplorer();
+})();
+</script>
+<script>
+/* ============================================================
+   VUE UNIQUE : le tutoriel d'abord, le jeu intégré à la demande.
+   - #jeu        → affiche le jeu (iframe keyguard.html) et masque le tutoriel
+   - #tutoriel   → revient au tutoriel, à la position de lecture
+   - boutons précédent / suivant du navigateur pris en charge
+   ============================================================ */
+(function(){
+  'use strict';
+  const GAME_HASH = '#jeu';
+  const TUTO_HASH = '#tutoriel';
+  const tut = document.getElementById('tutorialView');
+  const game = document.getElementById('jeu');
+  const frame = document.getElementById('gameFrame');
+  const back = document.getElementById('backToTutorial');
+  if(!tut || !game || !frame) return;
+
+  const titleTuto = document.title;
+  const titleGame = 'KeyGuard — Le jeu · Simulateur d\'audit de mots de passe';
+  let tutScroll = 0;
+  let trigger = null;
+
+  function instantScroll(y){
+    const html = document.documentElement;
+    const prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, y);
+    html.style.scrollBehavior = prev;
+  }
+
+  function showGame(){
+    if(!game.hidden) return;
+    tutScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+    tut.hidden = true;
+    game.hidden = false;
+    document.body.classList.add('in-game');
+    document.title = titleGame;
+    instantScroll(0);
+    if(!frame.getAttribute('src') || frame.getAttribute('src') === 'about:blank'){
+      frame.src = frame.dataset.src || 'keyguard.html';
+    }
+    if(back){
+      try{ back.focus({preventScroll:true}); }catch(e){ try{ back.focus(); }catch(e2){} }
+    }
+  }
+
+  function showTutorial(){
+    if(game.hidden) return;
+    game.hidden = true;
+    tut.hidden = false;
+    document.body.classList.remove('in-game');
+    document.title = titleTuto;
+    instantScroll(tutScroll);
+    if(trigger && trigger.isConnected){
+      try{ trigger.focus({preventScroll:true}); }catch(e){}
+    }
+  }
+
+  function applyRoute(){
+    if(location.hash === GAME_HASH) showGame(); else showTutorial();
+  }
+
+  /* « Jouer », « Passer le tutoriel », etc. */
+  document.querySelectorAll('[data-game]').forEach(a => {
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      trigger = a;
+      if(location.hash === GAME_HASH){ applyRoute(); }
+      else { location.hash = 'jeu'; }          /* déclenche hashchange → applyRoute */
+    });
+  });
+
+  /* « Revoir le tutoriel » dans la barre du jeu */
+  if(back){
+    back.addEventListener('click', function(e){
+      e.preventDefault();
+      if(location.hash === TUTO_HASH || location.hash === ''){ applyRoute(); }
+      else { location.hash = 'tutoriel'; }     /* déclenche hashchange → applyRoute */
+    });
+  }
+
+  window.addEventListener('hashchange', applyRoute);
+  window.addEventListener('popstate', applyRoute);
+
+  /* Au chargement : #jeu ouvre directement le jeu ; sinon le tutoriel s'affiche en premier. */
+  applyRoute();
 })();
 </script>
 </body>
