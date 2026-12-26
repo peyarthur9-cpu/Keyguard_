@@ -95,54 +95,77 @@
 
   /* ---------- HERO ---------- */
   .hero{
-    display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:38px;align-items:center;
-    padding:56px 6px 44px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    padding:54px 6px 26px;
   }
   .tag{
-    font-family:var(--mono);font-size:11.5px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:14px;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;
   }
   .hero h1{
-    font-family:var(--mono);font-size:clamp(46px,7vw,84px);line-height:1;font-weight:700;
-    letter-spacing:clamp(4px,1.15vw,10px);color:#eafff5;margin:0 0 16px;
-    text-shadow:0 0 34px rgba(0,255,156,.4);
+    font-family:var(--mono);font-size:clamp(50px,9.4vw,108px);line-height:1;font-weight:700;
+    letter-spacing:clamp(4px,1.4vw,12px);color:#eafff5;margin:0 0 18px;
+    text-shadow:0 0 38px rgba(0,255,156,.42);
   }
   .hero h1 span{color:var(--accent)}
   .hero h1 .caret{display:inline-block;animation:blink 1s steps(1) infinite;letter-spacing:0;margin-left:2px}
   @keyframes blink{50%{opacity:0}}
-  .hero-sub{font-size:clamp(17px,2vw,21px);color:#eafff5;line-height:1.45;margin-bottom:12px;max-width:640px;font-weight:600}
+  .hero-sub{font-size:clamp(18px,2.1vw,24px);color:#eafff5;line-height:1.45;margin:0 auto 12px;max-width:780px;font-weight:600}
   .hero-sub b{color:var(--accent);font-weight:600}
-  .hero-lead{font-size:14.6px;color:var(--soft);line-height:1.8;margin:0;max-width:650px}
+  .hero-lead{font-size:15px;color:var(--soft);line-height:1.8;margin:0 auto;max-width:740px}
   .hero-lead .math{font-family:var(--mono);color:var(--cyan);font-size:.95em;white-space:nowrap}
-  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-  .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-  .hero-meta span{
-    font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
-    border:1px solid var(--line);border-radius:5px;padding:6px 9px;background:rgba(6,10,14,.65);
-  }
-  .hero-meta b{color:var(--accent)}
 
-  /* terminal */
-  .term-card{
-    padding:0;overflow:hidden;background:var(--deep);border-color:var(--line2);align-self:stretch;
-    display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 50px rgba(0,255,156,.05);
+  /* duel avant / après du héros */
+  .duel{
+    width:100%;margin-top:38px;padding:18px 20px 20px;text-align:left;position:relative;overflow:hidden;
+    border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(13,20,27,.94),rgba(8,12,17,.97));
+    box-shadow:0 24px 70px rgba(0,0,0,.45),0 0 50px rgba(0,255,156,.04);
   }
-  .term-card::before{left:20px}
-  .term-head{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:#080d12}
-  .term-head .dot{width:8px;height:8px;border-radius:50%;display:block}
-  .term-head .dot.red{background:var(--danger)}
-  .term-head .dot.amber{background:var(--warn)}
-  .term-head .dot.green{background:var(--accent)}
-  .term-title{margin-left:8px;font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
-  .term-body{padding:18px 18px 20px;font-family:var(--mono);font-size:12.3px;line-height:1.95;color:var(--soft);overflow-x:auto}
-  .term-body .tl{white-space:pre-wrap;word-break:break-word}
-  .term-body .t{color:#405a6c}
-  .term-body .ok{color:var(--accent)}
-  .term-body .bad{color:var(--danger)}
-  .term-body .cy{color:var(--cyan)}
-  .term-body .wa{color:var(--warn)}
-  .term-body .wh{color:#eafff5}
-  .term-foot{margin-top:auto;border-top:1px solid var(--line);padding:11px 18px;font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .term-foot b{color:var(--accent);font-weight:400}
+  .duel::before{content:'';position:absolute;left:24px;top:-1px;width:56px;height:2px;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+  .duel-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
+  .duel-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;color:var(--cyan)}
+  .duel-note{font-size:12px;color:var(--muted);line-height:1.5}
+  .duel-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+  .duel-card{
+    display:flex;flex-direction:column;gap:11px;padding:16px 18px 15px;border:1px solid var(--line);border-radius:10px;
+    background:var(--deep);position:relative;overflow:hidden;
+  }
+  .duel-card.bad{border-color:rgba(255,59,92,.4);background:linear-gradient(180deg,rgba(255,59,92,.08),rgba(6,10,14,.97) 62%)}
+  .duel-card.good{border-color:rgba(0,255,156,.4);background:linear-gradient(180deg,rgba(0,255,156,.08),rgba(6,10,14,.97) 62%)}
+  .dc-top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+  .dc-badge{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;padding:3px 8px;
+    border:1px solid currentColor;border-radius:4px;line-height:1.5;
+  }
+  .duel-card.bad .dc-badge{color:#ff8a9f}
+  .duel-card.good .dc-badge{color:var(--accent)}
+  .dc-pw{
+    font-family:var(--mono);font-size:clamp(15px,1.55vw,19px);letter-spacing:1px;word-break:break-all;
+    line-height:1.4;background:none;border:0;padding:0;white-space:normal;border-radius:0;
+  }
+  .duel-card.bad .dc-pw{color:#ff8a9f}
+  .duel-card.good .dc-pw{color:var(--accent)}
+  .dc-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .dc-score{font-family:var(--mono);font-size:clamp(42px,4.6vw,60px);font-weight:700;line-height:.95;letter-spacing:-1px}
+  .dc-score small{font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:2px}
+  .duel-card.bad .dc-score{color:var(--danger);text-shadow:0 0 22px rgba(255,59,92,.35)}
+  .duel-card.good .dc-score{color:var(--accent);text-shadow:0 0 22px rgba(0,255,156,.35)}
+  .dc-verdict{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;line-height:1.5}
+  .duel-card.bad .dc-verdict{color:#ff8a9f}
+  .duel-card.good .dc-verdict{color:var(--accent)}
+  .dc-meta{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:2px 0 0;
+    border-top:1px dashed var(--line);padding-top:11px;
+  }
+  .dc-meta dt{font-family:var(--mono);font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .dc-meta dd{font-family:var(--mono);font-size:11.5px;color:#eafff5;line-height:1.45;margin:0}
+  .duel-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:128px;text-align:center;padding:0 2px}
+  .dl-arrow{
+    font-family:var(--mono);font-size:27px;line-height:1;color:var(--accent);
+    text-shadow:0 0 16px rgba(0,255,156,.55);animation:duelpulse 2.2s ease-in-out infinite;
+  }
+  @keyframes duelpulse{50%{transform:translateX(4px);opacity:.65}}
+  .dl-label{font-family:var(--mono);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);line-height:1.65}
+  .dl-label b{display:block;color:#eafff5;font-weight:400}
 
   /* ---------- SECTIONS ---------- */
   .tut-section{margin-top:46px;padding-top:46px;border-top:1px solid rgba(22,35,46,.65);scroll-margin-top:88px}
@@ -459,8 +482,6 @@
   @media(max-width:1100px){
     .topnav{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
     .topbar .btn.sm{margin-left:auto}
-    .hero{grid-template-columns:1fr;gap:28px;padding-top:42px}
-    .term-card{max-width:720px}
     .formula-grid{grid-template-columns:1fr 1fr}
     .formula-grid .fcard:last-child{grid-column:1 / -1}
   }
@@ -480,9 +501,13 @@
     .topbar{top:6px;padding:10px 12px;gap:10px}
     .brand{font-size:18px;letter-spacing:2.4px}
     .logo .sub{font-size:8.5px;letter-spacing:1.5px}
-    .hero{padding:32px 2px 30px}
+    .hero{padding:34px 2px 20px}
     .hero h1{letter-spacing:4px}
-    .hero-cta .btn{flex:1 1 220px}
+    .duel{padding:15px 13px 14px;margin-top:30px}
+    .duel-grid{grid-template-columns:1fr;gap:10px}
+    .duel-link{flex-direction:row;min-width:0;gap:9px;padding:2px 0}
+    .dl-arrow{transform:rotate(90deg);animation:none;font-size:21px}
+    .dc-meta{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
     .tut-section{margin-top:36px;padding-top:36px;scroll-margin-top:126px}
     .steps4{grid-template-columns:1fr}
     .ui-list{grid-template-columns:1fr}
@@ -510,7 +535,7 @@
     .exp-stats{grid-template-columns:1fr}
     .exp-stat.wide{grid-column:auto}
     .logo .sub{display:none}
-    .term-body{font-size:11px}
+    .dc-top{align-items:flex-start;flex-direction:column;gap:7px}
   }
   @media(prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -636,46 +661,60 @@
   <main id="main">
     <!-- ================= HERO ================= -->
     <section class="hero" id="top">
-      <div class="hero-copy">
-        <div class="tag">// Tutoriel interactif · Projet NSI</div>
-        <h1>KEY<span>GUARD</span><span class="caret">_</span></h1>
-        <p class="hero-sub">Comprendre la <b>robustesse des mots de passe</b>, de la force brute à l'entropie.</p>
-        <p class="hero-lead">
-          KeyGuard vous met dans la peau d'un <b style="color:#eafff5">auditeur en cybersécurité éthique</b> :
-          vous observez une attaque simulée, lisez un rapport d'audit, comprenez les formules
-          <span class="math">B<sup>L</sup></span> et <span class="math">log<sub>2</sub>(N)</span>,
-          puis corrigez les failles. Ce tutoriel vous guide de l'interface jusqu'aux principes de sécurité.
-        </p>
-        <div class="hero-cta">
-          <a class="btn solid big" href="#jeu" data-game title="Passer le tutoriel et ouvrir le jeu">▶ Jouer maintenant</a>
-          <a class="btn ghost big" href="#interface">🧭 Visiter l'interface</a>
+      <div class="tag">// Tutoriel interactif · Projet NSI</div>
+      <h1>KEY<span>GUARD</span><span class="caret">_</span></h1>
+      <p class="hero-sub">Comprendre la <b>robustesse des mots de passe</b>, de la force brute à l'entropie.</p>
+      <p class="hero-lead">
+        KeyGuard vous met dans la peau d'un <b style="color:#eafff5">auditeur en cybersécurité éthique</b> :
+        vous observez une attaque simulée, lisez un rapport d'audit, comprenez les formules
+        <span class="math">B<sup>L</sup></span> et <span class="math">log<sub>2</sub>(N)</span>,
+        puis corrigez les failles. Ce tutoriel vous guide de l'interface jusqu'aux principes de sécurité.
+      </p>
+
+      <div class="duel" role="group" aria-label="Exemple : même moteur, deux destins">
+        <div class="duel-head">
+          <span class="duel-tag">// Même moteur, deux destins</span>
+          <span class="duel-note">Un seul changement de mot de passe, et le verdict bascule.</span>
         </div>
-        <div class="hero-meta" aria-label="En bref">
-          <span><b>3</b> modes de jeu</span>
-          <span><b>5</b> contrats d'audit</span>
-          <span><b>9</b> objectifs</span>
-          <span><b>2</b> formules clés</span>
+        <div class="duel-grid">
+          <article class="duel-card bad">
+            <div class="dc-top">
+              <span class="dc-badge">✗ Mot de passe faible</span>
+              <code class="dc-pw">soleil2024</code>
+            </div>
+            <div class="dc-main">
+              <div class="dc-score">0<small>/100</small></div>
+              <div class="dc-verdict">Faille critique</div>
+            </div>
+            <dl class="dc-meta">
+              <div><dt>Temps</dt><dd>≈ 30,5 min</dd></div>
+              <div><dt>Entropie</dt><dd>51,7 bits</dd></div>
+              <div><dt>Motif</dt><dd>« soleil » + 2024</dd></div>
+            </dl>
+          </article>
+
+          <div class="duel-link">
+            <span class="dl-arrow" aria-hidden="true">→</span>
+            <span class="dl-label"><b>Même modèle</b>Hors ligne GPU · 10<sup>12</sup> h/s</span>
+          </div>
+
+          <article class="duel-card good">
+            <div class="dc-top">
+              <span class="dc-badge">✓ Mot de passe robuste</span>
+              <code class="dc-pw">Cheval-Volant-42!</code>
+            </div>
+            <div class="dc-main">
+              <div class="dc-score">87<small>/100</small></div>
+              <div class="dc-verdict">Sécurisé</div>
+            </div>
+            <dl class="dc-meta">
+              <div><dt>Entropie</dt><dd>111,4 bits</dd></div>
+              <div><dt>Longueur</dt><dd>17 caractères</dd></div>
+              <div><dt>Alphabet</dt><dd>94 symboles</dd></div>
+            </dl>
+          </article>
         </div>
       </div>
-
-      <aside class="term-card panel" aria-label="Exemple d'audit express">
-        <div class="term-head" aria-hidden="true">
-          <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
-          <span class="term-title">keyguard — audit express</span>
-        </div>
-        <div class="term-body">
-          <div class="tl"><span class="t">[KEYGUARD]</span> <span class="ok">session d'audit ouverte</span></div>
-          <div class="tl"><span class="t">cible    </span> <span class="cy">soleil2024</span> · L = 10 · B = 36</div>
-          <div class="tl"><span class="t">espace   </span> B^L = 36^10 ≈ <span class="wh">3,66 × 10^15</span></div>
-          <div class="tl"><span class="t">entropie </span> E = 10 × log2(36) ≈ <span class="wh">51,7 bits</span></div>
-          <div class="tl"><span class="t">modèle   </span> Hors ligne GPU · 10^12 h/s</div>
-          <div class="tl"><span class="t">temps    </span> ≈ <span class="wa">30,5 minutes</span></div>
-          <div class="tl"><span class="t">verdict  </span> <span class="bad">0/100 · FAILLE CRITIQUE</span></div>
-          <div class="tl"><span class="t">motifs   </span> <span class="wa">« soleil » + année 2024</span></div>
-          <div class="tl"><span class="t">correction</span> <span class="ok">Cheval-Volant-42! → 87/100</span></div>
-        </div>
-        <div class="term-foot"><span>Même moteur, deux destins</span><span><b>→ 01 · Le parcours</b></span></div>
-      </aside>
     </section>
 
     <!-- ================= 01 PARCOURS ================= -->

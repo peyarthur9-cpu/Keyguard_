@@ -415,7 +415,6 @@
       <div class="stat"><div class="k">Audits</div><div class="v" id="auditCount">0</div></div>
       <div class="stat"><div class="k">Grade</div><div class="v" id="rankName">Recrue</div></div>
       <button class="icon-btn" id="homeBtn" title="Retour à l'accueil">⌂ ACCUEIL</button>
-      <button class="icon-btn" id="muteBtn" title="Son">🔊</button>
       <button class="icon-btn" id="rulesBtn" title="Comment jouer">📖 AIDE</button>
     </div>
   </header>
@@ -1869,11 +1868,6 @@ $("rerollBtn").addEventListener("click", ()=>{
 });
 $("atkModel").addEventListener("change", e=>{ S.atk = e.target.value; beep(600,.05); });
 $("difficulty").addEventListener("change", e=>{ S.diff = e.target.value; beep(600,.05); });
-$("muteBtn").addEventListener("click", ()=>{
-  S.muted = !S.muted;
-  $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
-  if(!S.muted){ ensureAudio(); beep(700,.09,"sine",.05); }
-});
 $("rulesBtn").addEventListener("click", openGuide);
 $("howtoBtn").addEventListener("click", openGuide);
 $("closeRules").addEventListener("click", closeGuide);

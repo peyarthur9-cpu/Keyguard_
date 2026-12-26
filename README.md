@@ -55,7 +55,7 @@ revenir à tout moment à la partie explicative, sans perdre sa progression.
 ## L'interface en un coup d'œil
 
 - **En-tête (écran d'accueil)** : logo, **SCORE TOTAL**, **AUDITS**, **GRADE** (sauvegardés), bouton
-  **📖 AIDE**, **ACCUEIL**, coupure du son.
+  **📖 AIDE**, **ACCUEIL**.
 - **Écran d'accueil** : les **trois modes** (Laboratoire, Prédiction, Contrats d'audit), le
   **fil conducteur** en quatre étapes, les **objectifs** et la **zone de lancement**
   (modèle d'attaque, niveau, **▶ COMMENCER**).
@@ -307,6 +307,10 @@ les modèles sont des ordres de grandeur simplifiés pour comprendre, pas un out
 thème « cyber » du jeu (fond matrix animé, panneaux sombres, accents vert néon et cyan, police à
 chasse fixe) et propose :
 
+- **Un accueil centré sur l'essentiel** : le titre, la promesse du tutoriel et un comparatif
+  **« même moteur, deux destins »** qui met face à face `soleil2024` (0/100, faille critique, ≈ 30,5 min)
+  et `Cheval-Volant-42!` (87/100, sécurisé, 111,4 bits) sous le même modèle GPU. Pas de bouton dans
+  cette partie : la lecture reste le fil conducteur.
 - **Le parcours** en quatre gestes (choisir, lancer, lire, corriger).
 - **L'interface annotée** : six repères cliquables sur la capture d'écran d'accueil.
 - **Les trois modes** en onglets, chacun avec sa capture d'écran et son explication.
@@ -315,7 +319,7 @@ chasse fixe) et propose :
 - **Six principes de sécurité** et un comparatif **avant / après** chiffré.
 - **La progression** : grades, barème et neuf objectifs.
 - **Le jeu, intégré à la même page** : les boutons **⏭ Passer le tutoriel · Jouer** (bandeau en haut),
-  **▶ Jouer** (en-tête) et **▶ Jouer maintenant** (héros et fin du tutoriel) ouvrent le simulateur
+  **▶ Jouer** (en-tête) et **▶ Jouer maintenant** (fin du tutoriel) ouvrent le simulateur
   `keyguard.html` dans la page. Le tutoriel est donc **facultatif** : on peut le lire en entier, en
   partie, ou le sauter complètement. Un bouton **← Revoir le tutoriel** dans la barre du jeu ramène au
   tutoriel, à la position de lecture, sans recharger la partie.
@@ -334,8 +338,7 @@ Le tutoriel fonctionne aussi sur mobile (mise en page adaptative). Le fond matri
 - **Persistance** : `localStorage`, clé `kg_save` (score total, audits, drapeaux, objectifs, contrats).
   Pour **réinitialiser la progression** : ouvrez la console du navigateur (F12) puis exécutez
   `localStorage.removeItem("kg_save")`, avant de recharger la page.
-- **Effets sonores** : brefs bips générés par l'API Web Audio (bouton de coupure dans le jeu).
-  Aucun fichier audio.
+- **Son** : aucun fichier audio et aucun bouton de volume — KeyGuard se joue sans son.
 - **Accessibilité** : contrastes élevés, focus visible, onglets et contrôles utilisables au clavier,
   libellés `aria` sur les boutons et les zones clés, animations réduites si demandé par le système.
 - **Sécurité** : tous les textes insérés dans le DOM du jeu et du tutoriel sont échappés
